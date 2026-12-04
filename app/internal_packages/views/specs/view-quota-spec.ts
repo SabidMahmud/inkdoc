@@ -26,13 +26,11 @@ describe('View agent quota', () => {
   describe('limitNotice', () => {
     it('words each plan and limit', () => {
       expect(limitNotice('quota', { plan: 'free', limit: 2, period: 'unlimited' }).message).toBe(
-        'Thanks for trying out Views! Upgrade to Mailspring Pro and build 10 new Views every month.'
+        "You've reached the limit for building Views."
       );
       expect(
         limitNotice('spend_quota', { plan: 'free', limitCents: 500, period: 'unlimited' }).message
-      ).toBe(
-        "You've used the AI tokens included with your trial of this Pro feature. Upgrade to Mailspring Pro and build 10 new Views every month."
-      );
+      ).toBe("You've used all the AI tokens available for building Views.");
       expect(
         limitNotice('quota', {
           plan: 'pro',
@@ -49,7 +47,7 @@ describe('View agent quota', () => {
           resetsAt: '2026-11-01T00:00:00.000Z',
         }).message
       ).toBe(
-        "You've used up the AI tokens included in your Pro subscription this month. Tokens reset on November 1."
+        "You've used all your AI tokens for building Views this month. Tokens reset on November 1."
       );
     });
 
@@ -59,7 +57,7 @@ describe('View agent quota', () => {
       expect(notice.details).toEqual({});
     });
 
-    it('only offers an upgrade on the free plan', () => {
+    it('only shows the separate limit dialog on the upstream free plan', () => {
       expect(limitNotice('quota', { plan: 'free', limit: 2 }).canUpgrade).toBe(true);
       expect(limitNotice('quota', { plan: 'pro', limit: 10 }).canUpgrade).toBe(false);
     });
@@ -93,7 +91,7 @@ describe('View agent quota', () => {
 
     it('describes an exhausted allowance as a notice', () => {
       expect(exhaustedNotice(free(1, 200), 'spend')).toBe(null);
-      expect(exhaustedNotice(free(1, 500), 'spend').message).toContain('AI tokens included');
+      expect(exhaustedNotice(free(1, 500), 'spend').message).toContain('AI tokens available');
       expect(exhaustedNotice(pro(10, 10), 'build').message).toContain('10 Views this month');
     });
   });
@@ -114,17 +112,13 @@ describe('View agent quota', () => {
       expect(meterText(free(1, 375))).toBe('$3.75 of $5.00 used');
       expect(meterText(pro(3, 120))).toBe(null);
       expect(meterText(pro(3, 700))).toBe('$7.00 of $8.00 this month');
-      expect(homeUsageLine(free(2, 311))).toBe('2 of 2 free Views used');
-      expect(homeUsageLine(free(5, 311))).toBe('2 of 2 free Views used');
+      expect(homeUsageLine(free(2, 311))).toBe('2 of 2 Views used');
+      expect(homeUsageLine(free(5, 311))).toBe('2 of 2 Views used');
       expect(homeUsageLine(pro(3, 120))).toBe('3 of 10 Views this month');
       expect(homeUsageLine(pro(3, 700))).toBe('3 of 10 Views this month · $7.00 of $8.00');
       const single = (used: number) => ({ ...free(used, 0), builds: { used, limit: 1 } });
-      expect(homeUsageLine(single(0))).toBe(
-        'Custom Views are a Mailspring Pro feature, but you can try building one for free!'
-      );
-      expect(homeUsageLine(single(1))).toBe(
-        'Custom Views are a Mailspring Pro feature - Upgrade today to create more Views!'
-      );
+      expect(homeUsageLine(single(0))).toBe('0 of 1 Views used');
+      expect(homeUsageLine(single(1))).toBe('1 of 1 Views used');
     });
   });
 

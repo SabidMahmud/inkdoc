@@ -49,7 +49,7 @@ export default {
         properties: {
           mode: {
             type: 'string',
-            default: 'list',
+            default: 'split',
             enum: ['split', 'list', 'splitVertical'],
           },
           systemTray: {
@@ -92,6 +92,15 @@ export default {
             type: 'string',
             default: 'hamburger',
             enum: ['default', 'autohide', 'hamburger'],
+          },
+          windowControls: {
+            type: 'string',
+            default: 'automatic',
+            title: localized('Custom title bar buttons'),
+            enum: ['automatic', 'show', 'hide'],
+            enumLabels: [localized('Automatic'), localized('Show'), localized('Hide')],
+            note: localized('Automatic hides the buttons on Sway, Hyprland, and i3.'),
+            platforms: ['linux'],
           },
           interfaceZoom: {
             title: localized('Override standard interface scaling'),

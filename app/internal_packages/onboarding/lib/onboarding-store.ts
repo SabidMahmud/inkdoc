@@ -1,18 +1,11 @@
-import {
-  localized,
-  Actions,
-  AccountStore,
-  Account,
-  IdentityStore,
-  IdentityAuthResponse,
-} from 'mailspring-exports';
+import { localized, Actions, AccountStore, Account } from 'mailspring-exports';
 import { ipcRenderer } from 'electron';
 import MailspringStore from 'mailspring-store';
 
 import * as OnboardingActions from './onboarding-actions';
 import { RejectedCertificate } from './certificate-review';
 
-class OnboardingStore extends MailspringStore {
+export class OnboardingStore extends MailspringStore {
   _account: Account;
   _pageStack: string[];
   // Cleared by any later setAccount, such as submitting the form or going back.
@@ -27,18 +20,8 @@ class OnboardingStore extends MailspringStore {
     this.listenTo(OnboardingActions.setAccount, this._onSetAccount);
     this.listenTo(OnboardingActions.chooseAccountProvider, this._onChooseAccountProvider);
     this.listenTo(OnboardingActions.finishAndAddAccount, this._onFinishAndAddAccount);
-    this.listenTo(OnboardingActions.identityJSONReceived, this._onIdentityJSONReceived);
-
-    const { existingAccountJSON, addingAccount } = AppEnv.getWindowProps();
-
-    const hasAccounts = AccountStore.accounts().length > 0;
-    const identity = IdentityStore.identity();
-
-    this._account = new Account({
-      name: identity ? `${identity.firstName || ''} ${identity.lastName || ''}` : '',
-      emailAddress: identity ? identity.emailAddress : '',
-      settings: {},
-    });
+    const { existingAccountJSON } = AppEnv.getWindowProps();
+    this._account = new Account({ name: '', emailAddress: '', settings: {} });
 
     if (existingAccountJSON) {
       // Used when re-adding an account after re-connecting, take the user back
@@ -55,35 +38,10 @@ class OnboardingStore extends MailspringStore {
       } else {
         this._pageStack = ['account-choose', 'account-settings'];
       }
-    } else if (addingAccount) {
-      // Adding a new, unknown account
-      this._pageStack = ['account-choose'];
-    } else if (identity) {
-      // Should only happen if config was edited to remove all accounts,
-      // but don't want to re-login to Mailspring account. Very useful when
-      // switching environments.
-      this._pageStack = ['account-choose'];
-    } else if (hasAccounts) {
-      // Should only happen when the user has "signed out" of their Mailspring ID,
-      // but already has accounts synced. Or is upgrading from a very old build.
-      // We used to show "Welcome Back", but now just jump to sign in.
-      this._pageStack = ['authenticate'];
     } else {
-      // Standard new user onboarding flow.
-      this._pageStack = ['welcome'];
+      this._pageStack = ['account-choose'];
     }
   }
-
-  _onOnboardingComplete = () => {
-    // When account JSON is received, we want to notify external services
-    // that it succeeded. Unfortunately in this case we're likely to
-    // close the window before those requests can be made. We add a short
-    // delay here to ensure that any pending requests have a chance to
-    // clear before the window closes.
-    setTimeout(() => {
-      ipcRenderer.send('account-setup-successful');
-    }, 100);
-  };
 
   _onChooseAccountProvider = (provider: string) => {
     const nextPage =
@@ -135,64 +93,36 @@ class OnboardingStore extends MailspringStore {
     this.trigger();
   };
 
-  _onIdentityJSONReceived = async (json: IdentityAuthResponse) => {
-    const isFirstAccount = AccountStore.accounts().length === 0;
-    const emptyAccount = this._account.clone();
-
-    if ('skipped' in json) {
-      await IdentityStore.saveIdentity(null);
-    } else {
-      await IdentityStore.saveIdentity(json);
-
-      emptyAccount.name = `${json.firstName || ''} ${json.lastName || ''}`;
-      emptyAccount.emailAddress = json.emailAddress;
-    }
-
-    setTimeout(() => {
-      if (isFirstAccount) {
-        this._onSetAccount(emptyAccount);
-        OnboardingActions.moveToPage('account-choose');
-      } else {
-        this._onOnboardingComplete();
-      }
-    }, 1000);
-  };
-
   _onFinishAndAddAccount = async (account: Account) => {
-    const isFirstAccount = AccountStore.accounts().length === 0;
-    // Matched the way addAccount matches the account it updates.
+    if (this.page() === 'account-onboarding-success') return;
+    // Match the way addAccount matches the account it updates.
     const isReconnect = AccountStore.accounts().some(
       (a) => a.id === account.id || a.emailAddress === account.emailAddress
     );
 
+    const previous = this._account;
+    this._account = account;
+    this._onMoveToPage('account-onboarding-success');
+
+    let stored: Account;
     try {
-      const stored = await AccountStore.addAccount(account);
-      if (isReconnect) {
-        // The account's sync process is still running with its old settings.
-        Actions.restartAccountSync(stored);
-      }
+      stored = await AccountStore.addAccount(account);
     } catch (e) {
+      this._account = previous;
+      this._onMoveToPreviousPage();
       AppEnv.reportError(e);
       AppEnv.showErrorDialog({
-        title: localized('Unable to Add Account'),
-        message: localized(
-          'Sorry, something went wrong when this account was added to Mailspring. If you do not see the account, try linking it again. %@',
-          e.toString()
-        ),
+        title: localized('Unable to save your account'),
+        message: localized('Try connecting the account again. %@', e.message || String(e)),
       });
+      return;
     }
 
-    AppEnv.displayWindow();
-
-    if (isFirstAccount) {
-      this._onMoveToPage('initial-preferences');
-    } else {
-      // let them see the "success" screen for a moment
-      // before the window is closed.
-      setTimeout(() => {
-        this._onOnboardingComplete();
-      }, 2000);
+    if (isReconnect) {
+      // The running sync process needs the saved settings.
+      Actions.restartAccountSync(stored);
     }
+    ipcRenderer.send('account-setup-successful');
   };
 
   page() {

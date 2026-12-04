@@ -26,7 +26,7 @@ function setLoadTime(loadTime) {
 // just failed, so anything it might require may be the thing that's broken.
 function showSetupErrorInWindow(stack) {
   var heading = document.createElement('h1');
-  heading.textContent = 'Mailspring failed to start.';
+  heading.textContent = document.title + ' failed to start.';
   heading.style.cssText = 'margin:0 0 12px;font:600 15px/1.4 system-ui,sans-serif;';
 
   // This window never loaded the app's menus, so there is no Edit > Copy and the platform
@@ -74,6 +74,7 @@ function copyEnvFromMainProcess() {
 }
 
 function setupWindow(loadSettings) {
+  document.title = require('../package.json').productName;
   if (process.platform === 'linux') {
     // This will properly inherit process.env from the main process, which it doesn't
     // do by default on Linux. See: https://github.com/atom/electron/issues/3306

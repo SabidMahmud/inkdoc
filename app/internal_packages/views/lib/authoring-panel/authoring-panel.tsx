@@ -1040,16 +1040,6 @@ export class AuthoringPanel extends React.Component<Record<string, unknown>, Sta
       return (
         <div className="ap-banner tone-limit">
           <div>{session.limit.message}</div>
-          {session.limit.canUpgrade && (
-            <div className="ap-actions ap-actions-end">
-              <button
-                className="ap-btn ap-btn-primary"
-                onClick={() => this._run((a, v) => a.showUpgrade(v))}
-              >
-                Upgrade to Pro
-              </button>
-            </div>
-          )}
         </div>
       );
     }
@@ -1078,15 +1068,6 @@ export class AuthoringPanel extends React.Component<Record<string, unknown>, Sta
                 onClick={() => this._run((a, v) => a.raiseBudget(v))}
               >
                 {continueLabel(step)}
-              </button>
-            )}
-            {exhausted && exhausted.canUpgrade && (
-              // With nothing left, raiseBudget records the limit and opens the upgrade prompt.
-              <button
-                className="ap-btn ap-btn-primary"
-                onClick={() => this._run((a, v) => a.raiseBudget(v))}
-              >
-                Upgrade to Pro
               </button>
             )}
           </div>

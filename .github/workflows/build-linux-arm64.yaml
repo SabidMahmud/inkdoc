@@ -8,10 +8,10 @@ jobs:
     runs-on: ubuntu-24.04-arm
 
     steps:
-      - name: Fail if branch is not master or release/*
-        if: github.ref != 'refs/heads/master' && !startsWith(github.ref, 'refs/heads/release/')
+      - name: Fail if branch is not main or release/*
+        if: github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/')
         run: |
-          echo "This workflow can only be run on master or a release/ branch to ensure code-signed builds come from merged PRs"
+          echo "This workflow can only be run on main or a release/ branch to ensure code-signed builds come from merged PRs"
           exit 1
 
       - uses: actions/checkout@v7
@@ -34,8 +34,11 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version-file: '.nvmrc'
           cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
 
       - name: Install Dependencies
         run: npm ci
@@ -78,10 +81,10 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04-arm
     steps:
-      - name: Fail if branch is not master or release/*
-        if: github.ref != 'refs/heads/master' && !startsWith(github.ref, 'refs/heads/release/')
+      - name: Fail if branch is not main or release/*
+        if: github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/')
         run: |
-          echo "This workflow can only be run on master or a release/ branch to ensure code-signed builds come from merged PRs"
+          echo "This workflow can only be run on main or a release/ branch to ensure code-signed builds come from merged PRs"
           exit 1
 
       - uses: actions/checkout@v7
@@ -154,10 +157,10 @@ jobs:
               MAILSYNC_PATH=/usr/share/mailspring/mailsync
             elif [ -f /usr/share/mailspring/mailsync.bin ]; then
               MAILSYNC_PATH=/usr/share/mailspring/mailsync.bin
-            elif [ -f /usr/share/mailspring/resources/app.asar.unpacked/mailsync ]; then
-              MAILSYNC_PATH=/usr/share/mailspring/resources/app.asar.unpacked/mailsync
-            elif [ -f /usr/share/mailspring/resources/app.asar.unpacked/mailsync.bin ]; then
-              MAILSYNC_PATH=/usr/share/mailspring/resources/app.asar.unpacked/mailsync.bin
+            elif [ -f /usr/share/mailspring/resources/app.asar.unpacked/mailspring-sync/mailsync ]; then
+              MAILSYNC_PATH=/usr/share/mailspring/resources/app.asar.unpacked/mailspring-sync/mailsync
+            elif [ -f /usr/share/mailspring/resources/app.asar.unpacked/mailspring-sync/mailsync.bin ]; then
+              MAILSYNC_PATH=/usr/share/mailspring/resources/app.asar.unpacked/mailspring-sync/mailsync.bin
             else
               echo '✗ mailsync binary not found'
               ls -la /usr/share/mailspring/ | head -30
@@ -227,10 +230,10 @@ jobs:
               MAILSYNC_PATH=/usr/share/mailspring/mailsync
             elif [ -f /usr/share/mailspring/mailsync.bin ]; then
               MAILSYNC_PATH=/usr/share/mailspring/mailsync.bin
-            elif [ -f /usr/share/mailspring/resources/app.asar.unpacked/mailsync ]; then
-              MAILSYNC_PATH=/usr/share/mailspring/resources/app.asar.unpacked/mailsync
-            elif [ -f /usr/share/mailspring/resources/app.asar.unpacked/mailsync.bin ]; then
-              MAILSYNC_PATH=/usr/share/mailspring/resources/app.asar.unpacked/mailsync.bin
+            elif [ -f /usr/share/mailspring/resources/app.asar.unpacked/mailspring-sync/mailsync ]; then
+              MAILSYNC_PATH=/usr/share/mailspring/resources/app.asar.unpacked/mailspring-sync/mailsync
+            elif [ -f /usr/share/mailspring/resources/app.asar.unpacked/mailspring-sync/mailsync.bin ]; then
+              MAILSYNC_PATH=/usr/share/mailspring/resources/app.asar.unpacked/mailspring-sync/mailsync.bin
             elif [ -f /usr/local/share/mailspring/mailsync ]; then
               MAILSYNC_PATH=/usr/local/share/mailspring/mailsync
             elif [ -f /usr/local/share/mailspring/mailsync.bin ]; then

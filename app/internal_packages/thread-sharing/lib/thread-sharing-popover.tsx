@@ -55,9 +55,7 @@ export default class ThreadSharingPopover extends React.Component<
         try {
           await FeatureUsageStore.markUsedOrUpgrade('thread-sharing', {
             headerText: localized('All Sharing Links Used'),
-            rechargeText: `${localized(
-              `You can share %1$@ emails each %2$@ with Mailspring Basic.`
-            )} ${localized('Upgrade to Pro today!')}`,
+            rechargeText: localized(`You can share %1$@ emails each %2$@.`),
             iconUrl: 'mailspring://thread-sharing/assets/ic-modal-image@2x.png',
           });
         } catch (error) {

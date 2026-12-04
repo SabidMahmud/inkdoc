@@ -1,6 +1,6 @@
 import React from 'react';
 import { localized, Utils, DOMUtils, Account, AccountStore } from 'mailspring-exports';
-import { OutlineView, ScrollRegion, Flexbox } from 'mailspring-component-kit';
+import { OutlineView, ScrollRegion, Flexbox, InjectedComponentSet } from 'mailspring-component-kit';
 import AccountSwitcher from './account-switcher';
 import SidebarStore from '../sidebar-store';
 import { ISidebarSection } from '../types';
@@ -67,6 +67,13 @@ export default class AccountSidebar extends React.Component<
 
     return (
       <Flexbox direction="column" style={{ order: 0, flexShrink: 1, flex: 1 }}>
+        <InjectedComponentSet
+          className="mailbox-compose"
+          matching={{ role: 'MailboxCompose' }}
+          direction="row"
+          containersRequired={false}
+          style={{ order: 1 }}
+        />
         <ScrollRegion className="account-sidebar" style={{ order: 2 }}>
           <AccountSwitcher accounts={accounts} sidebarAccountIds={sidebarAccountIds} />
           <nav className="account-sidebar-sections" aria-label={localized('Mailboxes')}>

@@ -1,4 +1,4 @@
-import { localized, Actions, AccountStore } from 'mailspring-exports';
+import { Actions } from 'mailspring-exports';
 import MailspringStore from 'mailspring-store';
 import _ from 'underscore';
 
@@ -33,31 +33,8 @@ class _SignatureStore extends MailspringStore {
   }
 
   activate() {
-    this.signatures = AppEnv.config.get(`signatures`);
+    this.signatures = AppEnv.config.get(`signatures`) || {};
     this.defaultSignatures = AppEnv.config.get(`defaultSignatures`) || {};
-
-    // If the user has no signatures (after a clean install or upgrade from 1.0.9),
-    // create a default one for them and apply it to all their accounts.
-    if (!this.signatures) {
-      const sentFrom = localized('Sent from Mailspring, the best free email app for work');
-      this.signatures = {
-        initial: {
-          id: 'initial',
-          title: localized('Default'),
-          body: `<div><div>${sentFrom.replace(
-            'Mailspring',
-            '<a href="https://getmailspring.com/">Mailspring</a>'
-          )}</div></div>`,
-          data: {
-            title: sentFrom,
-            templateName: 'SignatureB',
-          },
-        },
-      };
-      AccountStore.accounts().forEach((a) => {
-        this.defaultSignatures[a.emailAddress] = 'initial';
-      });
-    }
 
     // migrate signatures that didn't have a `data` property
     Object.values(this.signatures).forEach(
@@ -75,11 +52,11 @@ class _SignatureStore extends MailspringStore {
       ];
 
       AppEnv.config.onDidChange(`signatures`, () => {
-        this.signatures = AppEnv.config.get(`signatures`);
+        this.signatures = AppEnv.config.get(`signatures`) || {};
         this.trigger();
       });
       AppEnv.config.onDidChange(`defaultSignatures`, () => {
-        this.defaultSignatures = AppEnv.config.get(`defaultSignatures`);
+        this.defaultSignatures = AppEnv.config.get(`defaultSignatures`) || {};
         this.trigger();
       });
     }

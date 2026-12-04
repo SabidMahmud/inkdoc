@@ -4,25 +4,17 @@ import { Account } from 'mailspring-exports';
 import OnboardingStore from './onboarding-store';
 import PageTopBar from './page-top-bar';
 
-import WelcomePage from './page-welcome';
-import TutorialPage from './page-tutorial';
-import AuthenticatePage from './page-authenticate';
 import AccountChoosePage from './page-account-choose';
 import AccountSettingsPage from './page-account-settings';
 import AccountSettingsPageGmail from './page-account-settings-gmail';
 import AccountSettingsPageO365 from './page-account-settings-o365';
 import AccountSettingsPageIMAP from './page-account-settings-imap';
 import AccountOnboardingSuccess from './page-account-onboarding-success';
-import InitialPreferencesPage from './page-initial-preferences';
-import InitialSubscriptionPage from './page-initial-subscription';
 import AccountSettingsPageOutlook from './page-account-settings-outlook';
 import AccountCertificatePage from './page-account-certificate';
 import { RejectedCertificate } from './certificate-review';
 
 const PageComponents = {
-  welcome: WelcomePage,
-  tutorial: TutorialPage,
-  authenticate: AuthenticatePage,
   'account-choose': AccountChoosePage,
   'account-settings': AccountSettingsPage,
   'account-settings-gmail': AccountSettingsPageGmail,
@@ -31,8 +23,6 @@ const PageComponents = {
   'account-settings-imap': AccountSettingsPageIMAP,
   'account-certificate': AccountCertificatePage,
   'account-onboarding-success': AccountOnboardingSuccess,
-  'initial-preferences': InitialPreferencesPage,
-  'initial-subscription': InitialSubscriptionPage,
 };
 
 interface OnboardingRootState {
@@ -83,17 +73,30 @@ export default class OnboardingRoot extends React.Component<
     this.setState(this._getStateFromStore());
   };
 
+  _onKeyDown = (event: React.KeyboardEvent) => {
+    // Keep the workspace keymap from consuming native button activation.
+    if (event.target instanceof HTMLButtonElement && (event.key === 'Enter' || event.key === ' ')) {
+      event.stopPropagation();
+    }
+  };
+
   render() {
     const Component = PageComponents[this.state.page];
     if (!Component) {
       throw new Error(`Cannot find component for page: ${this.state.page}`);
     }
 
+    const hasInlineBack = [
+      'account-settings',
+      'account-settings-imap',
+      'account-certificate',
+    ].includes(this.state.page);
+
     return (
-      <div className="page-frame">
+      <div className="page-frame" onKeyDown={this._onKeyDown}>
         <PageTopBar
           pageDepth={this.state.pageDepth}
-          allowMoveBack={!['initial-preferences', 'account-choose'].includes(this.state.page)}
+          hideAction={hasInlineBack || this.state.page === 'account-onboarding-success'}
         />
         <TransitionGroup component={null}>
           <CSSTransition key={this.state.page} classNames="alpha-fade" timeout={150}>

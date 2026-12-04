@@ -153,7 +153,10 @@ export class MailsyncProcess extends EventEmitter {
     this.verbose = verbose;
     this.resourcePath = resourcePath;
     this.configDirPath = configDirPath;
-    this.binaryPath = path.join(resourcePath, 'mailsync').replace('app.asar', 'app.asar.unpacked');
+    const nativeResources =
+      path.basename(resourcePath) === 'app.asar' ? `${resourcePath}.unpacked` : resourcePath;
+    // The upstream prebuilt executable requires its path to include the upstream project name.
+    this.binaryPath = path.join(nativeResources, 'mailspring-sync', 'mailsync');
   }
 
   _showStatusWindow(mode) {

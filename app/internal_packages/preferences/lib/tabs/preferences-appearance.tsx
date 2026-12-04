@@ -1,9 +1,10 @@
-import { RetinaImg, RovingTabIndexToolbar } from 'mailspring-component-kit';
+import { RetinaImg, RovingTabIndexToolbar, SettingsGroup } from 'mailspring-component-kit';
 import { localized } from 'mailspring-exports';
 import React from 'react';
 import { isWaylandSession } from '../../../../src/browser/is-wayland';
+import { LINUX_WINDOW_CONTROLS_KEY } from '../../../../src/browser/linux-window-controls';
 import SystemTrayIconStore from '../../../system-tray/lib/system-tray-icon-store';
-import { ConfigLike } from '../types';
+import { ConfigLike, ConfigSchemaLike } from '../types';
 import ConfigSchemaItem from './config-schema-item';
 
 class AppearanceScaleSlider extends React.Component<
@@ -55,7 +56,10 @@ class AppearanceScaleSlider extends React.Component<
   }
 }
 
-class MenubarStylePicker extends React.Component<{ config: ConfigLike }> {
+class MenubarStylePicker extends React.Component<{
+  config: ConfigLike;
+  windowControlsSchema: ConfigSchemaLike;
+}> {
   kp = 'core.workspace.menubarStyle';
 
   onChangeMenubarStyle = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -116,8 +120,17 @@ class MenubarStylePicker extends React.Component<{ config: ConfigLike }> {
           >
             {localized('Relaunch')}
           </div>
-          {localized('Relaunch to apply window changes.')}
+          {localized('Relaunch to apply changes to the window frame and menu.')}
         </div>
+        {val === 'hamburger' && (
+          <SettingsGroup>
+            <ConfigSchemaItem
+              config={this.props.config}
+              configSchema={this.props.windowControlsSchema}
+              keyPath={LINUX_WINDOW_CONTROLS_KEY}
+            />
+          </SettingsGroup>
+        )}
       </section>
     );
   }
@@ -364,7 +377,12 @@ class PreferencesAppearance extends React.Component<{ config: ConfigLike; config
             />
           </div>
         </section>
-        <MenubarStylePicker config={this.props.config} />
+        <MenubarStylePicker
+          config={this.props.config}
+          windowControlsSchema={
+            this.props.configSchema.properties.workspace.properties.windowControls
+          }
+        />
         <section>
           <h6>{localized('Scaling')}</h6>
           <AppearanceScaleSlider id="change-scale" config={this.props.config} />

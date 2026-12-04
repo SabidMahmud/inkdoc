@@ -8,6 +8,10 @@ const rimraf = require('rimraf');
 const targz = require('targz');
 const { safeExec } = require('./utils/child-process-wrapper.js');
 const { execSync } = require('child_process');
+const { pipeline } = require('node:stream/promises');
+const { promisify } = require('node:util');
+
+const decompress = promisify(targz.decompress);
 
 const appDependencies = require('../app/package.json').dependencies;
 const rootDependencies = require('../package.json').dependencies;
@@ -44,7 +48,7 @@ function npm(cmd, options) {
   });
 }
 
-function getMailsyncURL(callback) {
+function getMailsyncURL() {
   const distKey = `${process.platform}-${process.arch}`;
   const distDir = {
     'darwin-x64': 'osx',
@@ -65,46 +69,51 @@ function getMailsyncURL(callback) {
 
   const out = execSync('git submodule status ./mailsync');
   const [_, hash] = /[\+-]([A-Za-z0-9]{8})/.exec(out.toString());
-  callback(
-    `https://mailspring-builds.s3.amazonaws.com/mailsync/${hash}/${distDir}/mailsync.tar.gz`
-  );
+  return `https://mailspring-builds.s3.amazonaws.com/mailsync/${hash}/${distDir}/mailsync.tar.gz`;
 }
 
-function downloadMailsync() {
-  getMailsyncURL(distS3URL => {
-    https.get(distS3URL, response => {
-      if (response.statusCode === 200) {
-        response.pipe(fs.createWriteStream(`app/mailsync.tar.gz`));
-        response.on('end', () => {
-          console.log(
-            `\nDownloaded Mailsync prebuilt binary from ${distS3URL} to ./app/mailsync.tar.gz.`
-          );
-          targz.decompress(
-            {
-              src: `app/mailsync.tar.gz`,
-              dest: 'app/',
-            },
-            err => {
-              if (!err) {
-                console.log(`\nUnpackaged Mailsync into ./app.`);
-              } else {
-                console.error(`\nEncountered an error unpacking: ${err}`);
-              }
-            }
-          );
-        });
-      } else {
-        console.error(
-          `Sorry, an error occurred while fetching the Mailspring Mailsync build for your machine\n(${distS3URL})\n`
-        );
-        if (process.env.CI) {
-          throw new Error('Mailsync build not available.');
-        }
-        response.pipe(process.stderr);
-        response.on('end', () => console.error('\n'));
-      }
+async function downloadMailsync() {
+  const url = getMailsyncURL();
+  if (!url) return;
+
+  const staging = fs.mkdtempSync(path.join(appPath, '.mailspring-sync-'));
+  const archive = path.join(staging, 'mailsync.tar.gz');
+  const extracted = path.join(staging, 'incoming');
+  const backup = path.join(staging, 'previous');
+  const destination = path.join(appPath, 'mailspring-sync');
+
+  try {
+    const response = await new Promise((resolve, reject) => {
+      https.get(url, resolve).once('error', reject);
     });
-  });
+    if (response.statusCode !== 200) {
+      response.resume();
+      throw new Error(`Could not download Mailspring-Sync from ${url} (HTTP ${response.statusCode})`);
+    }
+
+    await pipeline(response, fs.createWriteStream(archive));
+    await decompress({ src: archive, dest: extracted });
+
+    const binary = process.platform === 'win32' ? 'mailsync.exe' : 'mailsync';
+    if (!fs.existsSync(path.join(extracted, binary))) {
+      throw new Error(`The Mailspring-Sync archive is missing ${binary}`);
+    }
+
+    // Stage the complete bundle before replacing the previous install.
+    if (fs.existsSync(destination)) fs.renameSync(destination, backup);
+    try {
+      fs.renameSync(extracted, destination);
+    } catch (error) {
+      if (fs.existsSync(backup)) fs.renameSync(backup, destination);
+      throw error;
+    }
+    console.log(`\nInstalled Mailspring-Sync into ./app/mailspring-sync from ${url}.`);
+  } finally {
+    // Leave the prior bundle available for recovery if restoring it failed.
+    if (fs.existsSync(destination) || !fs.existsSync(backup)) {
+      fs.rmSync(staging, { recursive: true, force: true });
+    }
+  }
 }
 
 // For speed, we cache app/node_modules. However, we need to
@@ -143,9 +152,6 @@ async function run() {
   // run `npm install` in ./app with Electron NPM config
   await npm(`install --no-audit`, { cwd: './app', env: 'electron' });
 
-  // run `npm dedupe` in ./app with Electron NPM config
-  await npm(`dedupe --no-audit`, { cwd: './app', env: 'electron' });
-
   // run `npm ls` in ./app - detects missing peer dependencies, etc.
   await npm(`ls`, { cwd: './app', env: 'electron' });
 
@@ -165,14 +171,16 @@ async function run() {
   // the binary for their operating system that was shipped to S3.
   if (!fs.existsSync('./mailsync/build.sh')) {
     console.log(`\n-- Downloading the last released version of Mailspring mailsync --`);
-    downloadMailsync();
+    await downloadMailsync();
   } else {
     console.log(
-      `\n-- You have the Mailspring mailsync submodule. If you'd prefer ` +
-        `to develop with a pre-built binary, remove the submodule and re-run ` +
-        `'npm run postinstall' to download the latest binary for your machine. --`
+      `\n-- Build the Mailspring-Sync submodule into app/mailspring-sync. ` +
+        `For the pinned prebuilt binary, deinitialize the submodule and re-run 'npm run postinstall'. --`
     );
   }
 }
 
-run();
+run().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

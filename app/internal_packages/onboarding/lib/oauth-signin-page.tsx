@@ -135,18 +135,27 @@ export default class OAuthSignInPage extends React.Component<
       }
       if (authError) {
         this._onAuthorizationDeclined(authError);
-        response.end(localized('Sign-in was not completed. Return to Mailspring to continue.'));
+        response.writeHead(400, {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        response.end(localized('Sign-in was not completed. Return to inkdoc to try again.'));
         return;
       }
       this._onReceivedCode(code);
-      response.writeHead(302, { Location: 'https://id.getmailspring.com/oauth/finished' });
-      response.end();
+      response.writeHead(200, {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      response.end(
+        localized('Return to inkdoc to finish connecting your mailbox. You can close this tab.')
+      );
     });
     this._server.once('error', (err) => {
       AppEnv.showErrorDialog({
         title: localized('Unable to Start Local Server'),
         message: localized(
-          'To listen for the Gmail Oauth response, Mailspring needs to start a webserver on port %@. Please go back and try linking your account again. If this error persists, use the IMAP/SMTP option with a Gmail App Password.\n\n%@',
+          'inkdoc could not open port %@ to receive the sign-in response from your browser. Go back and try connecting again.\n\n%@',
           LOCAL_SERVER_PORT,
           err
         ),
@@ -173,7 +182,7 @@ export default class OAuthSignInPage extends React.Component<
       // The engine advises reconnecting to review the certificate, which OAuth accounts don't
       // offer: Gmail and Microsoft always present a trusted certificate.
       errorMessage = localized(
-        `Mailspring can't verify the server for %@. Its certificate is not trusted, which can happen when antivirus or network software intercepts secure connections.`,
+        `inkdoc can't verify the server for %@. Its certificate is not trusted, which can happen when antivirus or network software intercepts secure connections.`,
         this.props.serviceName
       );
     }
@@ -253,7 +262,7 @@ export default class OAuthSignInPage extends React.Component<
       return (
         <div>
           <h2>{localized('Successfully connected to %@!', this.props.serviceName)}</h2>
-          <h3>{localized('Adding your account to Mailspring…')}</h3>
+          <h3>{localized('Saving your mailbox…')}</h3>
         </div>
       );
     }

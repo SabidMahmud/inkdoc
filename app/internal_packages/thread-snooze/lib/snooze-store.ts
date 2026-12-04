@@ -37,9 +37,7 @@ class _SnoozeStore extends MailspringStore {
       // ensure the user is authorized to use this feature
       await FeatureUsageStore.markUsedOrUpgrade('snooze', {
         headerText: localized('All Snoozes Used'),
-        rechargeText: `${localized(
-          `You can snooze %1$@ emails each %2$@ with Mailspring Basic.`
-        )} ${localized('Upgrade to Pro today!')}`,
+        rechargeText: localized(`You can snooze %1$@ emails each %2$@.`),
         iconUrl: 'mailspring://thread-snooze/assets/ic-snooze-modal@2x.png',
       });
 

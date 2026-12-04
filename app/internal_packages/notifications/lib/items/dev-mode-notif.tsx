@@ -1,5 +1,6 @@
 import { localized, React } from 'mailspring-exports';
 import { Notification } from 'mailspring-component-kit';
+import pkg from '../../../../src/utils/package';
 
 export default class DevModeNotification extends React.Component<
   Record<string, unknown>,
@@ -22,8 +23,9 @@ export default class DevModeNotification extends React.Component<
     }
     return (
       <Notification
+        className="development-mode-notice"
         priority="0"
-        title={localized('Mailspring is running in dev mode and may be slower!')}
+        title={localized('%@ is running in development mode.', pkg.productName)}
       />
     );
   }

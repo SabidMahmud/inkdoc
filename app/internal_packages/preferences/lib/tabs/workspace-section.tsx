@@ -65,13 +65,13 @@ class DefaultMailClientItem extends React.Component<
               }
             }}
           >
-            {localized('Use Mailspring as default mail client')}
+            {localized('Set as default mail client')}
           </div>
         </SettingsRow>
       );
     }
 
-    const label = localized('Use Mailspring as default mail client');
+    const label = localized('Set as default mail client');
     return (
       <SettingsRow label={label}>
         <Switch

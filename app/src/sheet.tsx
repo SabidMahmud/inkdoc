@@ -8,6 +8,7 @@ import { SheetDeclaration } from './flux/stores/workspace-store';
 import { SheetDepthContext } from './sheet-context';
 
 const FLEX = 10000;
+const MAIL_COLUMN_WIDTHS: Record<string, number> = { RootSidebar: 205, ThreadList: 350 };
 
 const COLUMN_META: Record<string, { role: string; label: () => string }> = {
   RootSidebar: { role: 'complementary', label: () => localized('Account sidebar') },
@@ -90,7 +91,8 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
     }
     this.props.onColumnSizeChanged(this);
     const minWidth = this.state.columns.reduce((sum, col) => sum + col.minWidth, 0);
-    AppEnv.setMinimumWidth(minWidth);
+    const compactMail = this.props.data.id === 'Threads' && this.state.mode === 'split';
+    AppEnv.setMinimumWidth(compactMail ? Math.min(390, minWidth) : minWidth);
   }
 
   componentWillUnmount() {
@@ -172,7 +174,7 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
     const data = props.data;
 
     if (data && data.columns[state.mode]) {
-      data.columns[state.mode].forEach((location, idx) => {
+      data.columns[state.mode].forEach((location) => {
         if (WorkspaceStore.isLocationHidden(location)) {
           return;
         }
@@ -203,13 +205,15 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
           return m;
         }, 0);
 
-        const width = AppEnv.getColumnWidth(columnWidthKey(location.id));
+        const savedWidth = AppEnv.getColumnWidth(columnWidthKey(location.id));
+        const width =
+          savedWidth ?? (data.id === 'Threads' ? MAIL_COLUMN_WIDTHS[location.id] : undefined);
         const col = { maxWidth, minWidth, location, width };
         state.columns.push(col);
 
         if (maxWidth > widestWidth) {
           widestWidth = maxWidth;
-          widest = idx;
+          widest = state.columns.length - 1;
         }
       });
     }

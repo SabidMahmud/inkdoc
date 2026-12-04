@@ -2,10 +2,6 @@ import moment from 'moment';
 import { z } from 'zod';
 import { localized } from 'mailspring-exports';
 
-// Pro's monthly build allowance, quoted to free users in upgrade prompts. The backend only
-// reports the caller's own plan, so this mirrors its default (VIEWS_AGENT_PRO_MONTHLY_BUILDS).
-const PRO_MONTHLY_BUILDS = 10;
-
 /** One session's budget step, matching the backend's raise increment. */
 export const BUDGET_STEP_CENTS = 200;
 
@@ -35,7 +31,7 @@ export interface LimitNotice {
   kind: 'build' | 'spend';
   plan: Plan;
   message: string;
-  /** Free users are offered Pro; Pro users already have the larger allowance. */
+  /** The upstream free plan gets a separate limit dialog. */
   canUpgrade: boolean;
   details: QuotaDetails;
 }
@@ -51,11 +47,7 @@ function resetDate(resetsAt?: string | null) {
   return m && m.isValid() ? m.format('MMMM D') : null;
 }
 
-/**
- * The fully formatted message for a quota rejection, from the error's details as the backend
- * sent them. Every number comes from the payload, except Pro's allowance when quoting it to a
- * free user (see PRO_MONTHLY_BUILDS).
- */
+/** The formatted limit message based on the account allowance reported by the service. */
 export function limitNotice(code: string, raw: unknown = {}): LimitNotice | null {
   if (code !== 'quota' && code !== 'spend_quota') return null;
   const parsed = QuotaDetailsSchema.safeParse(raw);
@@ -63,18 +55,12 @@ export function limitNotice(code: string, raw: unknown = {}): LimitNotice | null
   const kind = code === 'quota' ? 'build' : 'spend';
   const plan: Plan = details.plan || 'free';
   const resets = resetDate(details.resetsAt);
-  const upgrade = localized(
-    'Upgrade to Mailspring Pro and build %@ new Views every month.',
-    PRO_MONTHLY_BUILDS
-  );
   let message: string;
 
   if (plan === 'free' && kind === 'build') {
-    message = localized('Thanks for trying out Views!');
-    message += ` ${upgrade}`;
+    message = localized("You've reached the limit for building Views.");
   } else if (plan === 'free') {
-    message = localized("You've used the AI tokens included with your trial of this Pro feature.");
-    message += ` ${upgrade}`;
+    message = localized("You've used all the AI tokens available for building Views.");
   } else if (kind === 'build') {
     message =
       details.limit !== undefined
@@ -82,9 +68,7 @@ export function limitNotice(code: string, raw: unknown = {}): LimitNotice | null
         : localized("You've built this month's Views.");
     if (resets) message += ` ${localized('Your limit resets on %@.', resets)}`;
   } else {
-    message = localized(
-      "You've used up the AI tokens included in your Pro subscription this month."
-    );
+    message = localized("You've used all your AI tokens for building Views this month.");
     if (resets) message += ` ${localized('Tokens reset on %@.', resets)}`;
   }
   return { kind, plan, message, canUpgrade: plan === 'free', details };
@@ -143,14 +127,7 @@ export function homeUsageLine(usage: AccountUsage) {
       formatCents(usage.spend.limitCents)
     );
   }
-  if (limit === 1) {
-    return used >= 1
-      ? localized('Custom Views are a Mailspring Pro feature - Upgrade today to create more Views!')
-      : localized(
-          'Custom Views are a Mailspring Pro feature, but you can try building one for free!'
-        );
-  }
-  return localized('%1$@ of %2$@ free Views used', Math.min(used, limit), limit);
+  return localized('%1$@ of %2$@ Views used', Math.min(used, limit), limit);
 }
 
 /** The allowance the account would hit next, as a notice, or null while there's room. */

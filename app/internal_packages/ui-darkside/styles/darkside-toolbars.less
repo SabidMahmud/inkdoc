@@ -66,7 +66,12 @@ body.platform-win32 .sheet-toolbar-container .btn-toolbar:hover {
 
 // With a thread open in list mode, and in Activity and Views, the top bar is dark and joins the
 // rail, so the content is the one light card.
-.sheet-container .sheet-toolbar .sheet-toolbar-container:is([data-id='Thread'], [data-id='Activity'], [data-id='Views']) {
+.sheet-container .sheet-toolbar .sheet-toolbar-container:is(
+  [data-id='Thread'],
+  [data-id='Activity'],
+  [data-id='Views'],
+  [data-id='ViewPage']
+) {
   // Shows in the gap the reading pane card leaves beside the sidebar.
   background-color: @sidebar;
 

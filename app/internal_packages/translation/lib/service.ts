@@ -121,12 +121,8 @@ export const AllLanguages = {
 
 export const TranslationsUsedLexicon: FeatureLexicon = {
   headerText: localized('All Translations Used'),
-  rechargeText: `${localized(
-    'You can translate up to %1$@ emails each %2$@ with Mailspring Basic.'
-  )} ${localized('Upgrade to Pro today!')}`,
-  rechargeTextAllTime: `${localized(
-    "You've used the %1$@ free translations included with Mailspring Basic."
-  )} ${localized('Upgrade to Pro today!')}`,
+  rechargeText: localized('You can translate up to %1$@ emails each %2$@.'),
+  rechargeTextAllTime: localized("You've used all %1$@ free translations."),
   iconUrl: 'mailspring://translation/assets/ic-translation-modal@2x.png',
 };
 

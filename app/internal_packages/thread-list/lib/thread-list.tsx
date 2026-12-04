@@ -100,7 +100,7 @@ class ThreadList extends React.Component<
       itemHeight = DOMUtils.getWorkspaceCssNumberProperty('thread-list-item-height-wide', 36);
     } else {
       columns = ThreadListColumns.Narrow;
-      itemHeight = DOMUtils.getWorkspaceCssNumberProperty('thread-list-item-height-narrow', 85);
+      itemHeight = DOMUtils.getWorkspaceCssNumberProperty('thread-list-item-height-narrow', 70);
     }
 
     return (
@@ -256,7 +256,7 @@ class ThreadList extends React.Component<
   _onResize = (event?: any) => {
     const narrowStyleWidth = DOMUtils.getWorkspaceCssNumberProperty(
       'thread-list-narrow-style-width',
-      540
+      720
     );
     const current = this.state.style;
     const desired =

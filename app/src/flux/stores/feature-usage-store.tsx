@@ -85,9 +85,7 @@ class _FeatureUsageStore extends MailspringStore {
     const featureData = this._dataForFeature(feature);
     let { headerText, rechargeText } = lexicon;
 
-    if (!featureData.quota) {
-      headerText = localized(`Uhoh - that's a pro feature!`);
-    } else {
+    if (featureData.quota) {
       headerText = headerText || localized("You've reached your quota");
 
       if (featureData.period === 'unlimited') {
@@ -95,9 +93,7 @@ class _FeatureUsageStore extends MailspringStore {
         if (lexicon.rechargeTextAllTime) {
           rechargeText = lexicon.rechargeTextAllTime;
         } else if (rechargeText.includes('%2$@')) {
-          rechargeText = `${localized(
-            "You've used the %1$@ free uses of this feature included with Mailspring Basic."
-          )} ${localized('Upgrade to Pro today!')}`;
+          rechargeText = localized("You've used all %1$@ free uses of this feature.");
         }
         rechargeText = rechargeText.replace('%1$@', `${featureData.quota}`);
       } else {
@@ -107,12 +103,12 @@ class _FeatureUsageStore extends MailspringStore {
     }
 
     Actions.openModal({
-      height: 575,
+      height: 350,
       width: 412,
       component: (
         <FeatureUsedUpModal
           modalClass={feature}
-          headerText={headerText}
+          headerText={headerText || localized('Feature unavailable')}
           iconUrl={lexicon.iconUrl}
           rechargeText={rechargeText}
         />

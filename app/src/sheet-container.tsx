@@ -175,7 +175,14 @@ export default class SheetContainer extends React.Component<
     return (
       <Flexbox
         direction="column"
-        className={`layout-mode-${this.state.mode}`}
+        className={[
+          `layout-mode-${this.state.mode}`,
+          hasNavRail && 'app-workspace',
+          hasNavRail && this.state.stack[0].id === 'Threads' && 'app-mail',
+          WorkspaceStore.isThreadFocused() && 'app-thread-open',
+        ]
+          .filter(Boolean)
+          .join(' ')}
         style={{ overflow: 'hidden' }}
       >
         {this._toolbarContainerElement()}

@@ -16,7 +16,6 @@ import { accountStatus } from './account-status';
 
 const ICONS_BY_TAB_ID = {
   General: SVGIcons.Settings,
-  Subscription: SVGIcons.PersonCircle,
   Appearance: SVGIcons.Palette,
   Notifications: SVGIcons.BellOutline,
   Mail: SVGIcons.EnvelopeOutline,
@@ -44,6 +43,7 @@ const PreferencesSectionList = ({
   selection,
 }: PreferencesSidebarProps) => (
   <nav className="preferences-sidebar" aria-label={localized('Preferences')}>
+    <h1 className="preferences-heading">{localized('Settings')}</h1>
     <OutlineView
       items={tabs
         .filter(({ tabId }) => tabId !== 'Account')

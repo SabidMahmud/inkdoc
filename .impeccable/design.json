@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T19:12:17Z",
+  "title": "Design System: inkdoc",
+  "extensions": {
+    "colorMeta": {
+      "deep-teal": {
+        "role": "primary",
+        "displayName": "Deep Teal"
+      },
+      "pale-teal": {
+        "role": "primary",
+        "displayName": "Pale Teal"
+      },
+      "deep-ink": {
+        "role": "primary",
+        "displayName": "Deep Ink"
+      },
+      "light-paper": {
+        "role": "neutral",
+        "displayName": "Light Paper",
+        "tonalRamp": [
+          "oklch(15% 0.0 0.0)",
+          "oklch(25% 0.0 0.0)",
+          "oklch(35% 0.0 0.0)",
+          "oklch(46% 0.0 0.0)",
+          "oklch(58% 0.0 0.0)",
+          "oklch(70% 0.0 0.0)",
+          "oklch(83% 0.0 0.0)",
+          "oklch(95% 0.0 0.0)"
+        ]
+      },
+      "dark-paper": {
+        "role": "neutral",
+        "displayName": "Dark Paper",
+        "tonalRamp": [
+          "oklch(15% 0.0 0.0)",
+          "oklch(25% 0.0 0.0)",
+          "oklch(35% 0.0 0.0)",
+          "oklch(46% 0.0 0.0)",
+          "oklch(58% 0.0 0.0)",
+          "oklch(70% 0.0 0.0)",
+          "oklch(83% 0.0 0.0)",
+          "oklch(95% 0.0 0.0)"
+        ]
+      },
+      "light-ink": {
+        "role": "neutral",
+        "displayName": "Ink on Light Paper",
+        "tonalRamp": [
+          "oklch(15% 0.002 0.6)",
+          "oklch(25% 0.004 0.6)",
+          "oklch(35% 0.006 0.6)",
+          "oklch(46% 0.006 0.6)",
+          "oklch(58% 0.006 0.6)",
+          "oklch(70% 0.005 0.6)",
+          "oklch(83% 0.003 0.6)",
+          "oklch(95% 0.001 0.6)"
+        ]
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Ink on Dark Paper",
+        "tonalRamp": [
+          "oklch(15% 0.0 0.0)",
+          "oklch(25% 0.0 0.0)",
+          "oklch(35% 0.0 0.0)",
+          "oklch(46% 0.0 0.0)",
+          "oklch(58% 0.0 0.0)",
+          "oklch(70% 0.0 0.0)",
+          "oklch(83% 0.0 0.0)",
+          "oklch(95% 0.0 0.0)"
+        ]
+      },
+      "light-navigation": {
+        "role": "neutral",
+        "displayName": "Navigation Surface"
+      },
+      "light-canvas": {
+        "role": "neutral",
+        "displayName": "Toolbar Surface"
+      },
+      "light-selection": {
+        "role": "neutral",
+        "displayName": "Light Selection"
+      },
+      "dark-selection": {
+        "role": "neutral",
+        "displayName": "Dark Selection"
+      },
+      "light-divider": {
+        "role": "neutral",
+        "displayName": "Light Divider"
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "App name in the mailbox toolbar and onboarding."
+      },
+      "conversation-title": {
+        "displayName": "Conversation Title",
+        "purpose": "Subject at the top of the reading pane."
+      },
+      "mailbox-title": {
+        "displayName": "Mailbox Title",
+        "purpose": "Current view heading above the thread list."
+      },
+      "participant": {
+        "displayName": "Participant",
+        "purpose": "Sender names in thread rows."
+      },
+      "metadata": {
+        "displayName": "Metadata",
+        "purpose": "Thread timestamps in tabular numerals."
+      },
+      "thread-subject": {
+        "displayName": "Thread Subject",
+        "purpose": "Subject in a read inbox row."
+      },
+      "unread-thread": {
+        "displayName": "Unread Thread",
+        "purpose": "Weight for unread senders and subjects."
+      },
+      "plain-message": {
+        "displayName": "Plain-text Message",
+        "purpose": "Body text for plain email."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sidebar-overlay",
+        "value": "0 8px 24px rgba(0, 0, 0, 0.14)",
+        "purpose": "Distinguishes the optional sidebar from the reading pane when it overlays it."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "conversation-sidebar-overlay-max",
+        "value": "1150px"
+      },
+      {
+        "name": "compact-reader-max",
+        "value": "900px"
+      },
+      {
+        "name": "compact-onboarding-max",
+        "value": "650px"
+      },
+      {
+        "name": "compact-toolbar-labels-max",
+        "value": "550px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Compose",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The primary action above the mailbox folders.",
+      "html": "<button class=\"ds-compose\" type=\"button\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z\"/></svg>Compose</button>",
+      "css": ".ds-compose{--ds-accent:var(--mail-accent,#155e54);--ds-on-accent:var(--mail-on-accent,#fff)}.ds-compose{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:35px;min-width:136px;padding:0 10px;border:1px solid transparent;border-radius:var(--mail-radius,6px);background:var(--ds-accent);color:var(--ds-on-accent);font:600 14px \"Source Sans 3\",system-ui,sans-serif}.ds-compose:hover{background:color-mix(in srgb,var(--ds-accent) 87%,var(--ds-on-accent))}.ds-compose:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}"
+    },
+    {
+      "name": "Compose in Dark Mode",
+      "kind": "button",
+      "refersTo": "button-primary-dark",
+      "description": "The filled primary action on the dark navigation surface.",
+      "html": "<button class=\"ds-compose ds-compose-dark\" type=\"button\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z\"/></svg>Compose</button>",
+      "css": ".ds-compose-dark{--ds-accent:#8bcbb9;--ds-on-accent:#142622}.ds-compose{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:35px;min-width:136px;padding:0 10px;border:1px solid transparent;border-radius:var(--mail-radius,6px);background:var(--ds-accent);color:var(--ds-on-accent);font:600 14px \"Source Sans 3\",system-ui,sans-serif}.ds-compose:hover{background:color-mix(in srgb,var(--ds-accent) 87%,var(--ds-on-accent))}.ds-compose:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}"
+    },
+    {
+      "name": "Send Split Button",
+      "kind": "button",
+      "refersTo": "send-button",
+      "description": "The Send action and its adjacent options picker share an accent fill.",
+      "html": "<span class=\"ds-send-group\"><button class=\"ds-send-action\" type=\"button\">Send</button><button class=\"ds-send-picker\" type=\"button\" aria-label=\"Send options\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></button></span>",
+      "css": ".ds-send-group{display:inline-flex}.ds-send-action,.ds-send-picker{padding:4px 10px;border:1px solid transparent;background:var(--mail-accent,#155e54);color:var(--mail-on-accent,#fff);font:13px \"Source Sans 3\",system-ui,sans-serif}.ds-send-action{border-start-start-radius:var(--mail-radius,6px);border-end-start-radius:var(--mail-radius,6px)}.ds-send-picker{display:inline-flex;align-items:center;border-inline-start-color:color-mix(in srgb,var(--mail-on-accent,#fff) 35%,var(--mail-accent,#155e54));border-start-end-radius:var(--mail-radius,6px);border-end-end-radius:var(--mail-radius,6px)}.ds-send-action:hover,.ds-send-picker:hover{background:color-mix(in srgb,var(--mail-accent,#155e54) 87%,var(--mail-on-accent,#fff))}.ds-send-action:focus-visible,.ds-send-picker:focus-visible{outline:2px solid var(--mail-accent,#155e54);outline-offset:2px}"
+    },
+    {
+      "name": "Mailbox Search",
+      "kind": "input",
+      "refersTo": "mailbox-search",
+      "description": "The search field on the primary mailbox toolbar.",
+      "html": "<label class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"6\"/><path d=\"m16 16 4 4\"/></svg><input class=\"ds-search-input\" aria-label=\"Search mail\" placeholder=\"Search mail\"></label>",
+      "css": ".ds-search{display:flex;align-items:center;gap:6px;min-width:0;max-width:540px;height:32px;padding:0 7px;border:1px solid var(--mail-line,color-mix(in srgb,#231f20 14%,#fff));border-radius:var(--mail-radius,6px);color:var(--mail-ink,#231f20);background:var(--mail-paper,#fff);font:13px \"Source Sans 3\",system-ui,sans-serif}.ds-search:focus-within{border-color:var(--mail-accent,#155e54)}.ds-search-input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit}.ds-search-input::placeholder{color:var(--mail-muted,color-mix(in srgb,#231f20 70%,#fff))}"
+    },
+    {
+      "name": "Selected Folder",
+      "kind": "nav",
+      "refersTo": "folder-selected",
+      "description": "The active location in the folder tree.",
+      "html": "<nav aria-label=\"Mailboxes\"><button class=\"ds-folder-selected\" aria-current=\"page\" type=\"button\">Inbox</button></nav>",
+      "css": ".ds-folder-selected{min-height:29px;padding:0 10px;border:0;border-radius:4px;background:var(--mail-selected,color-mix(in srgb,#fff 90%,#318075));color:var(--mail-accent,#155e54);font:600 14px \"Source Sans 3\",system-ui,sans-serif}.ds-folder-selected:focus-visible{outline:2px solid var(--mail-accent,#155e54);outline-offset:2px}"
+    },
+    {
+      "name": "Selected Thread",
+      "kind": "custom",
+      "refersTo": "thread-selected",
+      "description": "The reading pane selection across light and dark workspaces.",
+      "html": "<button class=\"ds-thread\" aria-pressed=\"true\" type=\"button\"><span class=\"ds-thread-line\"><span class=\"ds-sender\">Maya Chen</span><time class=\"ds-time\" datetime=\"11:06\">11:06 PM</time></span><span class=\"ds-subject\">Studio check-in</span><span class=\"ds-snippet\">Could we review the revised layout together?</span></button>",
+      "css": ".ds-thread{display:grid;justify-items:stretch;gap:5px;padding:12px 16px;border:0;border-block-end:1px solid var(--mail-line,color-mix(in srgb,#231f20 14%,#fff));background:var(--mail-selected,color-mix(in srgb,#fff 90%,#318075));color:var(--mail-ink,#231f20);box-shadow:inset 1px 0 var(--mail-accent,#155e54);text-align:start;font:13px \"Source Sans 3\",system-ui,sans-serif}.ds-thread:focus-visible{outline:2px solid var(--mail-accent,#155e54);outline-offset:2px}.ds-thread-line{display:flex;justify-content:space-between;gap:10px;align-items:center}.ds-sender{font-weight:620}.ds-subject{font-weight:650}.ds-time,.ds-snippet{font-size:12px;color:var(--mail-muted,color-mix(in srgb,#231f20 70%,#fff))}.ds-time{font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Conversation Message",
+      "kind": "custom",
+      "refersTo": "conversation-message",
+      "description": "An individual message on paper below a thin divider.",
+      "html": "<article class=\"ds-message\"><strong>Sample Sender</strong><p>The planning session is at 10 tomorrow.</p></article>",
+      "css": ".ds-message{padding:16px 20px;border-block-start:1px solid var(--mail-line,color-mix(in srgb,#231f20 14%,#fff));background:var(--mail-paper,#fff);color:var(--mail-ink,#231f20);font:13px \"Source Sans 3\",system-ui,sans-serif}.ds-message p{margin:12px 0 0}.ds-message p{font-size:16px;line-height:1.5}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Working Mailbox",
+    "overview": "The panes start below a shallow toolbar. Compact rows separate sender, subject, preview and timestamp. The reader uses an aligned subject, ruled messages and a bounded reading measure. Teal identifies actions and mail state.",
+    "keyCharacteristics": [
+      "Folder navigation, inbox, and reading pane have distinct surfaces and stable positions.",
+      "Unread mail is marked by weight and a dot. Timestamps and previews stay secondary.",
+      "A tinted row and a thin teal edge locate the selected conversation."
+    ],
+    "rules": [
+      {
+        "name": "The Visible Selection Rule",
+        "body": "Use the selected surface and a one-pixel accent edge together to locate an open thread. Keep snippets and timestamps at full opacity over that surface.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do use tinted surfaces and slim rules to divide the workspace.",
+      "Do retain a clear text hierarchy on neutral and selected rows in both themes.",
+      "Do keep the Back control available in the compact reader."
+    ],
+    "donts": []
+  }
+}

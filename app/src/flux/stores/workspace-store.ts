@@ -118,7 +118,8 @@ class WorkspaceStore extends MailspringStore {
     this.Location = Location = {};
     this.Sheet = Sheet = {} as SheetSet;
 
-    this._hiddenLocations = AppEnv.config.get('core.workspace.hiddenLocations') || {};
+    const hiddenLocations = AppEnv.config.get('core.workspace.hiddenLocations');
+    this._hiddenLocations = hiddenLocations || {};
     this._sheetStack = [];
 
     if (AppEnv.isMainWindow()) {
@@ -133,6 +134,9 @@ class WorkspaceStore extends MailspringStore {
         }
       );
       this.defineSheet('Thread', {}, { list: ['MessageList', 'MessageListSidebar'] });
+      if (!hiddenLocations) {
+        this._hiddenLocations.MessageListSidebar = this.Location.MessageListSidebar;
+      }
     } else {
       this.defineSheet('Global');
     }

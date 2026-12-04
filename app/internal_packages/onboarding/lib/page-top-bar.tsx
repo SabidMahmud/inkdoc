@@ -1,51 +1,37 @@
 import React from 'react';
-import { AccountStore } from 'mailspring-exports';
-import { RetinaImg } from 'mailspring-component-kit';
+import { AccountStore, isRTL, localized } from 'mailspring-exports';
+import { ArrowLeft, ArrowRight } from '../../../src/components/svg-icons';
 import * as OnboardingActions from './onboarding-actions';
 
-const PageTopBar = (props: { pageDepth: number; allowMoveBack?: boolean }) => {
-  const { pageDepth } = props;
+export default function PageTopBar({
+  pageDepth,
+  hideAction,
+}: {
+  pageDepth: number;
+  hideAction: boolean;
+}) {
+  const canGoBack = pageDepth > 1;
+  const Back = isRTL ? ArrowRight : ArrowLeft;
+  const label = canGoBack ? localized('Back') : localized('Close setup');
 
-  const closeClass = pageDepth > 1 ? 'back' : 'close';
-  const closeIcon = pageDepth > 1 ? 'onboarding-back.png' : 'onboarding-close.png';
-  const closeAction = () => {
-    const webview = document.querySelector('webview') as Electron.WebviewTag;
-    if (webview && webview.canGoBack()) {
-      webview.goBack();
-    } else if (pageDepth > 1) {
+  const onClick = () => {
+    if (canGoBack) {
       OnboardingActions.moveToPreviousPage();
+    } else if (AccountStore.accounts().length === 0) {
+      AppEnv.quit();
     } else {
-      if (AccountStore.accounts().length === 0) {
-        AppEnv.quit();
-      } else {
-        AppEnv.close();
-      }
+      AppEnv.close();
     }
   };
 
-  let backButton = (
-    <div className={closeClass} onClick={closeAction} style={{ WebkitAppRegion: 'no-drag' } as any}>
-      <RetinaImg name={closeIcon} mode={RetinaImg.Mode.ContentPreserve} />
-    </div>
-  );
-  if (props.pageDepth > 1 && !props.allowMoveBack) {
-    backButton = null;
-  }
-
-  const style: any = {
-    top: 0,
-    left: 26,
-    right: 0,
-    height: 27,
-    zIndex: 100,
-    position: 'absolute',
-    WebkitAppRegion: 'drag',
-  };
   return (
-    <div className="dragRegion" style={style}>
-      {backButton}
+    <div className="onboarding-window-bar">
+      {!hideAction && (
+        <button type="button" onClick={onClick} className="onboarding-window-action">
+          {canGoBack && <Back size={16} />}
+          {label}
+        </button>
+      )}
     </div>
   );
-};
-
-export default PageTopBar;
+}

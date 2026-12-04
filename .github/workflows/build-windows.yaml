@@ -8,10 +8,10 @@ jobs:
     runs-on: windows-2022
 
     steps:
-      - name: Fail if branch is not master or release/*
-        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/master' && !startsWith(github.ref, 'refs/heads/release/')
+      - name: Fail if branch is not main or release/*
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/')
         run: |
-          echo "This workflow should not be triggered with workflow_dispatch on a branch other than master or release/*"
+          echo "This workflow should not be triggered with workflow_dispatch on a branch other than main or release/*"
           exit 1
 
       - name: Checkout Repo
@@ -28,8 +28,11 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version-file: '.nvmrc'
           cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
 
       - name: Install Dependencies
         run: npm ci

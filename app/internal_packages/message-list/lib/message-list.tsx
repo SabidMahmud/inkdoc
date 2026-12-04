@@ -526,14 +526,14 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
       <header className="message-subject-wrap">
         <MailImportantIcon thread={this.state.currentThread} />
         <div style={{ flex: 1 }}>
-          <span
+          <h1
             className="message-subject"
             draggable
             onDragStart={this._onSubjectDragStart}
             onContextMenu={() => _onSubjectContextMenu()}
           >
             {subject}
-          </span>
+          </h1>
           <MailLabelSet
             removable
             includeCurrentCategories
@@ -598,7 +598,12 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
 
   render() {
     if (!this.state.currentThread) {
-      return <span />;
+      return (
+        <div className="conversation-placeholder">
+          <h2>{localized('No conversation selected')}</h2>
+          <p>{localized('Select a message to read it here.')}</p>
+        </div>
+      );
     }
 
     const wrapClass = classNames({

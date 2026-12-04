@@ -238,17 +238,14 @@ export class TranslateMessageHeader extends React.Component<
 
   _onAlwaysForLanguage = async () => {
     if (!IdentityStore.hasProFeatures()) {
-      try {
-        await FeatureUsageStore.displayUpgradeModal('translation', {
-          headerText: localized('Translate automatically with Mailspring Pro'),
-          rechargeText: `${localized(
-            "Unfortunately, translation services bill per character and we can't offer this feature for free."
-          )} ${localized('Upgrade to Pro today!')}`,
-          iconUrl: 'mailspring://translation/assets/ic-translation-modal@2x.png',
-        });
-      } catch (err) {
-        return;
-      }
+      FeatureUsageStore.displayUpgradeModal('translation', {
+        headerText: localized('Automatic translation is unavailable'),
+        rechargeText: localized(
+          'You can still translate individual messages from the message toolbar.'
+        ),
+        iconUrl: 'mailspring://translation/assets/ic-translation-modal@2x.png',
+      }).catch(() => {});
+      return;
     }
 
     const prefs = getPrefs();

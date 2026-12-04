@@ -26,7 +26,7 @@ function LocalModelSection() {
             intro={
               <p className="local-model-intro">
                 {localized(
-                  "Mailspring runs AI on this computer: Apple Intelligence on Macs that have it, or a small model it downloads. Your mail isn't sent anywhere."
+                  'inkdoc runs AI on this computer using Apple Intelligence on supported Macs or a downloaded model. This setting keeps mail text on your computer for AI processing.'
                 )}
               </p>
             }
@@ -77,9 +77,7 @@ function BackendChoice({ disabled }: { disabled: boolean }) {
       {option(
         'local',
         localized('On this computer'),
-        localized(
-          'Private: your mail never leaves this computer. Summarizes mail and pulls out details.'
-        ),
+        localized('Summarizes mail and pulls out details on this computer.'),
         false
       )}
       {option(
@@ -223,7 +221,7 @@ function OpenRouterSection() {
       <div className="ai-remote-warning">
         <strong>{localized('Your mail leaves this computer.')}</strong>{' '}
         {localized(
-          'OpenRouter and the provider serving the model you choose receive the text of every message AI reads, so Mailspring can’t keep it private. Choose a model whose provider you trust, and consider OpenRouter’s privacy settings, which can exclude providers that keep or train on prompts.'
+          'OpenRouter and the provider serving your chosen model receive the text of messages AI reads. OpenRouter’s privacy settings let you exclude some providers based on how they handle prompts.'
         )}{' '}
         <button
           className="local-model-link"
@@ -285,7 +283,7 @@ export default function PreferencesAI() {
       <section>
         <p className="ai-description">
           {localized(
-            'Mailspring can use AI to summarize mail and pull out details, in your mailbox and in Views.'
+            'inkdoc can use AI to summarize mail and pull out details in your mailbox and in Views.'
           )}
         </p>
         <AIEnabledSwitch />

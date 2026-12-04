@@ -82,9 +82,7 @@ class SendLaterButton extends Component<SendLaterButtonProps, SendLaterButtonSta
       try {
         await FeatureUsageStore.markUsedOrUpgrade('send-later', {
           headerText: localized('All Scheduled Sends Used'),
-          rechargeText: `${localized(
-            `You can schedule sending of %1$@ emails each %2$@ with Mailspring Basic.`
-          )} ${localized('Upgrade to Pro today!')}`,
+          rechargeText: localized(`You can schedule sending of %1$@ emails each %2$@.`),
           iconUrl: 'mailspring://send-later/assets/ic-send-later-modal@2x.png',
         });
       } catch (error) {

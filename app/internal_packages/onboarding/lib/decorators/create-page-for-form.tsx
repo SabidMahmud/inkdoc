@@ -157,7 +157,7 @@ const CreatePageForForm = (FormComponent: React.ComponentType<any> & Record<stri
           buttons: [localized('Go Back'), localized('Continue')],
           message: localized('Are you sure?'),
           detail: localized(
-            `This looks like a Gmail account! While it's possible to setup an App Password and connect to Gmail via IMAP, Mailspring also supports Google OAuth. Go back and select "Gmail & Google Apps" from the provider screen.`
+            'You can connect to Gmail with an app password. To sign in through Google, go back and select Gmail.'
           ),
         });
         if (buttonIndex === 0) {
@@ -170,7 +170,6 @@ const CreatePageForForm = (FormComponent: React.ComponentType<any> & Record<stri
 
       finalizeAndValidateAccount(account)
         .then((validated) => {
-          OnboardingActions.moveToPage('account-onboarding-success');
           OnboardingActions.finishAndAddAccount(validated);
         })
         .catch((err) => {
@@ -351,9 +350,9 @@ const CreatePageForForm = (FormComponent: React.ComponentType<any> & Record<stri
             onConnect={this.onConnect}
           />
           <div>
-            <div className="btn btn-large btn-gradient" onClick={this.onBack}>
+            <button type="button" className="btn btn-large btn-gradient" onClick={this.onBack}>
               {localized('Back')}
-            </div>
+            </button>
             {this._renderButton()}
           </div>
         </div>

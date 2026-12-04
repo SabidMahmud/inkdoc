@@ -1,118 +1,36 @@
-# 💌 Mailspring
+# inkdoc
 
-**Mailspring is a new version of Nylas Mail maintained by one of the original authors. It's faster, leaner, and shipping today!** It replaces the JavaScript sync code in Nylas Mail with a new C++ sync engine based on [Mailcore2](https://github.com/MailCore/mailcore2). It uses roughly half the RAM and CPU of Nylas Mail and idles with almost zero "CPU Wakes", which translates to great battery life. It also has an entirely revamped composer and other great new features.
+inkdoc is an independent, open-source, AI-assisted email client and everyday planner for Linux, macOS, and Windows. Read and organize your mail, then plan around your calendar in the same desktop app.
 
-Mailspring's UI is open source (GPLv3) and written in TypeScript with [Electron](https://github.com/atom/electron) and [React](https://facebook.github.io/react/) - it's built on a plugin architecture and was designed to be easy to extend. Check out [CONTRIBUTING.md](https://github.com/Foundry376/Mailspring/blob/master/CONTRIBUTING.md) to get started!
+- **Email** brings your accounts into a three-pane workspace with folders, search, a conversation reader, and a separate composer.
+- **Calendar** gives you day, week, and month views for planning around events.
+- **Optional AI** can summarize conversations and pull out details. You can run it on your computer, or choose OpenRouter in Settings → AI with your own API key. The OpenRouter option sends the relevant text to that service for processing.
 
-Mailspring's sync engine is spawned by the Electron application and runs locally on your computer. [It is open source (GPLv3) and written in C++ and C.](https://github.com/Foundry376/Mailspring-Sync) For convenience, however, when you set up your development environment, Mailspring uses the latest version of the sync engine we've shipped for your platform so you don't need to pull sources or install its compile-time dependencies.
+## Get started
 
-![Mailspring Screenshot](https://github.com/Foundry376/Mailspring/raw/master/screenshots/hero_graphic_mac%402x.png)
+Open inkdoc, choose your email provider, and complete its sign-in or enter your IMAP and SMTP details. The inbox opens as soon as the first mailbox is saved. Add more mailboxes in Settings → Accounts.
 
-## Features
+The app has no inkdoc account, cloud backup, or premium plan. AI is off by default in a new profile.
 
-Mailspring comes packed with powerful features like Unified Inbox, Snooze, Send
-Later, Mail Rules, Templates and more. Mailspring Pro, which you can unlock
-with a monthly subscription, adds even more features for people who send a ton
-of email: link tracking, read receipts, mailbox analytics, contact and company
-profiles. **All of these features run in the client - Mailspring does not send
-your email credentials to the cloud.** For a full list of features, check out
-[getmailspring.com](https://getmailspring.com/).
+## Run from source
 
-## Download Mailspring
+Use the Node release in `.nvmrc` with npm 10. Install the native build tools for your platform before running these commands from the inkdoc checkout. [Platform prerequisites](CONTRIBUTING.md#installing-prerequisites)
 
-You can download compiled versions of Mailspring for Windows, Mac OS X, and
-Linux (deb, rpm and snap) from
-[https://getmailspring.com/download](https://getmailspring.com/download).
-
-## Getting Help
-
-You can find community-based help and discussion with other Mailspring users on our
-[Discourse community](https://community.getmailspring.com/).
-
-## Contributing
-
-Mailspring is entirely open-source. Pull requests and contributions are
-welcome! There are three ways to contribute: building a plugin, building a
-theme, and submitting pull requests to the project itself. When you're getting
-started, you may want to join our
-[Discourse](https://community.getmailspring.com/) so you can ask questions and
-learn from other people doing development.
-
-[![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-v2.0%20adopted-ff69b4.svg)](CODE_OF_CONDUCT.md)
-
-### Running Mailspring from Source
-
-To install all dependencies and run Mailspring from its source code,
-run the following commands from the root directory of the Mailspring repository:
-
-```
-export npm_config_arch=x64 # If you are on an M1 / Apple Silicon Mac
-npm install
+```sh
+npm ci
 npm start
 ```
 
-You can attach command line parameters by separating them using a double hyphen:
+To try first-run setup again, start with a new profile directory.
 
-```
-npm start -- --help
-```
-
-### Building Mailspring
-
-To build Mailspring, you need to run the following command from the root directory
-of the Mailspring repository:
-
-```
-npm run-script build
+```sh
+npm start -- --config-dir-path /path/to/a/new/inkdoc-profile
 ```
 
-### Building A Plugin
+Build a desktop bundle under `app/dist` with `npm run build -- --skip-installers`. Independent installers and update distribution are release work. See the developer guide for tests and packaging and the architecture notes for the upstream integrations and verification history. [Contributing](CONTRIBUTING.md) · [Architecture and verification](docs/fork-development.md) · [Design system](DESIGN.md)
 
-Plugins lie at the heart of Mailspring and give it its powerful features.
-Building your own plugins allows you to integrate the app with other tools,
-experiment with new workflows, and more. Follow the [Getting Started
-guide](https://Foundry376.github.io/Mailspring/) to write your first plugin in
-five minutes.
+## License and credits
 
-- To create your own theme, check out the
-  [Mailspring-Theme-Starter](https://github.com/Foundry376/Mailspring-Theme-Starter).
+inkdoc builds on Mailspring, maintained by Foundry 376 and its contributors, and the work of the Nylas Mail contributors before them. It inherits Mailspring's Electron and React application, package system, and mail workflows. Mail sync uses the separate Mailspring-Sync engine. [Mailspring](https://github.com/Foundry376/Mailspring) · [Mailspring-Sync](https://github.com/Foundry376/Mailspring-Sync)
 
-- To create your own plugin, check out the
-  [Mailspring-Plugin-Starter](https://github.com/Foundry376/Mailspring-Plugin-Starter).
-
-A plugin "store" like the Chrome Web Store is coming soon, and will make it
-easy for other users to discover plugins you create. (Right now, users need to
-"sideload" the plugins into the app by downloading them and copying them into
-place.)
-
-You can share and browse Mailspring Plugins, and discuss plugin development
-with other developers, on our
-[Discourse](https://community.getmailspring.com/).
-
-### Building a Theme
-
-The Mailspring user interface is styled using CSS, which means it's easy to
-modify and extend. Mailspring comes stock with a few beautiful themes, and
-there are many more which have been built by community developers. To start
-creating a theme, [clone the theme starter](https://github.com/Foundry376/Mailspring-Theme-Starter)!
-
-If you are updating an existing Nylas theme for Mailspring here is a
-[step by step tutorial](https://community.getmailspring.com/t/updating-an-n1-nylas-mail-theme-for-mailspring/195).
-Notice: as part of the update process you will probably need to [import mailspring base variables](https://github.com/Foundry376/Mailspring/issues/326#issuecomment-343757775).
-
-You can share and browse Mailspring Themes, and discuss theme development with other developers, on our [Discourse](https://community.getmailspring.com/).
-
-### Localizing / Translating
-
-Mailspring (1.5.0 and above) supports localization. If you're a fluent speaker of
-another language, we'd love your help improving translations. Check out the
-[LOCALIZATION](https://github.com/Foundry376/Mailspring/blob/master/LOCALIZATION.md)
-guide for more information. You can discuss localization and translation with
-other developers on our [Discourse](https://community.getmailspring.com/).
-
-### Contributing to Mailspring Core
-
-Pull requests are always welcome - check out
-[CONTRIBUTING](https://github.com/Foundry376/Mailspring/blob/master/CONTRIBUTING.md)
-for more information about setting up the development environment, running
-tests locally, and submitting pull requests.
+inkdoc and the upstream sync engine are licensed under GPLv3. Bundled dependencies retain their respective licenses. The interface uses Adobe’s Source Sans 3 under the SIL Open Font License. [GPLv3](LICENSE.md) · [Third-party notices](app/static/all_licenses.html) · [Source Sans 3 license](app/internal_packages/custom-fonts/fonts/source-sans-3/LICENSE.md)

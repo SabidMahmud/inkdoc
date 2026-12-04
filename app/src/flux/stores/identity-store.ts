@@ -142,12 +142,13 @@ class _IdentityStore extends MailspringStore {
       : null;
 
     if (this._identity && !this._identity.token) {
-      const message = `Your Mailspring ID password could not be loaded from your keychain. Please visit Preferences > Subscription and click "Setup Mailspring ID" to sign in to your Mailspring account again.\n\nYour Mailspring ID email address is ${this._identity.emailAddress}.`;
+      const message =
+        'The credentials for a legacy Mailspring ID could not be read from secure storage.';
       console.warn(message);
 
       if (!this._displayedPasswordError) {
         this._displayedPasswordError = true;
-        AppEnv.showErrorDialog({ title: 'Please Sign In', message });
+        AppEnv.showErrorDialog({ title: 'Legacy identity unavailable', message });
       }
       this._identity = null;
     }

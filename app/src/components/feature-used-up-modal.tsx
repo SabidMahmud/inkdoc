@@ -1,8 +1,6 @@
 import React from 'react';
-import { shell } from 'electron';
-import { localized } from 'mailspring-exports';
+import { Actions, localized } from 'mailspring-exports';
 import { RetinaImg } from './retina-img';
-import { OpenIdentityPageButton } from 'mailspring-component-kit';
 
 export default class FeatureUsedUpModal extends React.Component<{
   modalClass: string;
@@ -10,10 +8,6 @@ export default class FeatureUsedUpModal extends React.Component<{
   rechargeText: string;
   headerText: string;
 }> {
-  onGoToFeatures = () => {
-    shell.openExternal('https://getmailspring.com/pro');
-  };
-
   render() {
     return (
       <div className={`feature-usage-modal ${this.props.modalClass}`}>
@@ -29,28 +23,9 @@ export default class FeatureUsedUpModal extends React.Component<{
           <p className="recharge-text">{this.props.rechargeText}</p>
         </div>
         <div className="feature-cta">
-          <div className="pro-description">
-            <h3>{localized('Upgrade to Mailspring Pro')}</h3>
-            <ul>
-              <li>{localized('Unlimited Connected Accounts')}</li>
-              <li>{localized('Unlimited Contact Profiles')}</li>
-              <li>{localized('Unlimited Snoozing')}</li>
-              <li>{localized('Unlimited Read Receipts')}</li>
-              <li>{localized('Unlimited Link Tracking')}</li>
-              <li>{localized('Unlimited Reminders')}</li>
-              <li>
-                <a onClick={this.onGoToFeatures}>{localized('Dozens of other features!')}</a>
-              </li>
-            </ul>
-          </div>
-
-          <OpenIdentityPageButton
-            label={localized('Upgrade')}
-            path="/payment"
-            source="Used Up Modal"
-            campaign={this.props.modalClass}
-            isCTA={true}
-          />
+          <button type="button" className="btn btn-emphasis" onClick={() => Actions.closeModal()}>
+            {localized('Close')}
+          </button>
         </div>
       </div>
     );

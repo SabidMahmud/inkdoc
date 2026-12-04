@@ -182,13 +182,31 @@ body.is-blurred {
 
   .item-back {
     order: -999;
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    font: inherit;
+
+    &:focus-visible {
+      outline: 2px solid var(--mail-accent);
+      outline-offset: 1px;
+    }
+
     img.content-mask {
+      flex-shrink: 0;
       background-color: @text-color-heading;
     }
-    flex-grow: 0;
-    flex-shrink: 0;
+    flex: 0 1 auto;
 
     .item-back-title {
+      max-inline-size: ~'min(26ch, 27vw)';
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       cursor: default;
       color: @text-color-heading;
       margin: 0;

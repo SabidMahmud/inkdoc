@@ -76,7 +76,7 @@ const FolderMappingSectionWithFolders = ({ account, folders }: FolderMappingSect
   return (
     <SettingsGroup
       heading={localized('Folder Mapping')}
-      description={localized('The folder Mailspring uses for each type of mail.')}
+      description={localized('Choose the folder for each type of mail.')}
     >
       {SELECTABLE_ROLES.map((role) => (
         <RoleRow key={role} accountId={account.id} role={role} folders={folders} />

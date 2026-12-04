@@ -11,7 +11,13 @@ import { RovingTabIndexToolbar } from './components/roving-tab-index-toolbar';
 import * as Utils from './flux/models/utils';
 import { Disposable } from 'rx-core';
 import { isWaylandSession } from './browser/is-wayland';
+import {
+  LINUX_WINDOW_CONTROLS_KEY,
+  showLinuxWindowControls,
+} from './browser/linux-window-controls';
 import { SheetDepthContext } from './sheet-context';
+import { AppBrand } from './components/app-brand';
+import { ArrowLeft, ArrowRight } from './components/svg-icons';
 
 let Category = null;
 let FocusedPerspectiveStore = null;
@@ -96,21 +102,35 @@ class ToolbarBack extends React.Component<Record<string, unknown>, { categoryNam
     } else {
       title = this.state.categoryName;
     }
+    const label = localized('Return to %@', title);
     return (
-      <div className="item-back" onClick={this._onClick} title={localized(`Return to %@`, title)}>
+      <button
+        type="button"
+        className="item-back"
+        aria-label={label}
+        title={label}
+        onClick={this._onClick}
+        onKeyDown={(event) => {
+          // Let the focused button activate before mailbox shortcuts handle these keys.
+          if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
+        }}
+      >
         <RetinaImg
           name="sheet-back.png"
           mode={RetinaImg.Mode.ContentIsMask}
           style={isRTL ? { transform: `scaleX(-1)` } : {}}
+          aria-hidden="true"
         />
-        <div className="item-back-title">{title}</div>
-      </div>
+        <span className="item-back-title">{title}</span>
+      </button>
     );
   }
 }
 
 class ToolbarWindowControls extends React.Component<Record<string, unknown>, { alt: boolean }> {
   static displayName = 'ToolbarWindowControls';
+
+  private controlsSubscription?: Disposable;
 
   constructor(props) {
     super(props);
@@ -121,9 +141,15 @@ class ToolbarWindowControls extends React.Component<Record<string, unknown>, { a
     if (process.platform === 'darwin') {
       document.addEventListener(AppEnv.keymaps.EVENT_ALT_KEY_STATE_CHANGE, this._onAlt);
     }
+    if (process.platform === 'linux') {
+      this.controlsSubscription = AppEnv.config.onDidChange(LINUX_WINDOW_CONTROLS_KEY, () =>
+        this.forceUpdate()
+      );
+    }
   }
 
   componentWillUnmount() {
+    this.controlsSubscription?.dispose();
     if (process.platform === 'darwin') {
       document.removeEventListener(AppEnv.keymaps.EVENT_ALT_KEY_STATE_CHANGE, this._onAlt);
     }
@@ -145,10 +171,11 @@ class ToolbarWindowControls extends React.Component<Record<string, unknown>, { a
     const enabled =
       process.platform === 'darwin' ||
       (process.platform === 'linux' &&
-        AppEnv.config.get('core.workspace.menubarStyle') === 'hamburger');
+        AppEnv.config.get('core.workspace.menubarStyle') === 'hamburger' &&
+        showLinuxWindowControls(AppEnv.config.get(LINUX_WINDOW_CONTROLS_KEY)));
 
     if (!enabled) {
-      return <span />;
+      return null;
     }
 
     return (
@@ -256,6 +283,29 @@ const COLUMN_ARIA_LABELS: Record<string, string> = {
   CalendarContent: localized('Calendar toolbar'),
   ActivityContent: localized('Activity toolbar'),
 };
+
+function CompactMailBack() {
+  const Icon = isRTL ? ArrowRight : ArrowLeft;
+  return (
+    <button
+      type="button"
+      className="btn btn-toolbar app-mail-back"
+      aria-label={localized('Back to message list')}
+      title={localized('Back to message list')}
+      onClick={() => {
+        Actions.setFocus({ collection: 'thread', item: null });
+        window.requestAnimationFrame(() => {
+          document
+            .querySelector<HTMLElement>('.sheet.mode-split .thread-list [role="listbox"]')
+            ?.focus();
+        });
+      }}
+    >
+      <Icon size={17} />
+      <span>{localized('Back to message list')}</span>
+    </button>
+  );
+}
 
 let lastReportedToolbarHeight = 0;
 
@@ -412,13 +462,22 @@ export default class Toolbar extends React.Component<ToolbarProps, ToolbarState>
     return state;
   }
 
-  _flexboxForComponents(components: Array<typeof React.Component & { displayName?: string }>) {
+  _flexboxForComponents(
+    components: Array<typeof React.Component & { displayName?: string }>,
+    columnName: string
+  ) {
     const elements = components.map((Component) => (
       <Component key={Component.displayName} {...this.props} />
     ));
     return (
       <Flexbox className="item-container" direction="row">
         {elements}
+        {this.props.data.id === 'Threads' && columnName === 'RootSidebar' && (
+          <>
+            <AppBrand />
+            <CompactMailBack />
+          </>
+        )}
         <ToolbarSpacer key="spacer-50" order={-50} />
         <ToolbarSpacer key="spacer+50" order={50} />
       </Flexbox>
@@ -435,7 +494,7 @@ export default class Toolbar extends React.Component<ToolbarProps, ToolbarState>
         data-column={idx}
         key={idx}
       >
-        {this._flexboxForComponents(components)}
+        {this._flexboxForComponents(components, this.state.columnNames[idx])}
       </div>
     ));
 

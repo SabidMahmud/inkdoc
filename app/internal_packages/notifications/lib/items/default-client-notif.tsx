@@ -2,6 +2,7 @@ import React from 'react';
 import { localized, DefaultClientHelper } from 'mailspring-exports';
 import { Notification } from 'mailspring-component-kit';
 import { IDisposable } from 'rx-core';
+import pkg from '../../../../src/utils/package';
 
 const SETTINGS_KEY = 'mailto.prompted-about-default';
 
@@ -78,16 +79,16 @@ export default class DefaultClientNotification extends React.Component<
     }
     return (
       <Notification
-        title={localized('Would you like to make Mailspring your default mail client?')}
+        className="default-mail-client-notice"
+        title={localized('Set %@ as your default mail app?', pkg.productName)}
         priority="1"
-        icon="volstead-defaultclient.png"
         actions={[
           {
-            label: localized('Yes'),
+            label: localized('Set default'),
             fn: this._onAccept,
           },
           {
-            label: localized('No'),
+            label: localized('Not now'),
             fn: this._onDecline,
           },
         ]}

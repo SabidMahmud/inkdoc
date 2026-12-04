@@ -65,7 +65,6 @@ export default class AccountCertificatePage extends React.Component<
 
     try {
       const validated = await finalizeAndValidateAccount(accepted);
-      OnboardingActions.moveToPage('account-onboarding-success');
       OnboardingActions.finishAndAddAccount(validated);
     } catch (err) {
       if (err.certificates?.length) {
@@ -173,7 +172,7 @@ export default class AccountCertificatePage extends React.Component<
 
     return (
       <div className="page account-setup AccountCertificatePage">
-        <h2>{localized("Mailspring can't verify this server's identity")}</h2>
+        <h2>{localized("inkdoc can't verify this server's identity")}</h2>
         <FormErrorMessage
           message={errorMessage}
           log={errorLog}
@@ -183,12 +182,13 @@ export default class AccountCertificatePage extends React.Component<
         />
         <div className="certificates">{this._renderCertificates()}</div>
         <div>
-          <div
+          <button
+            type="button"
             className="btn btn-large btn-gradient"
             onClick={() => OnboardingActions.moveToPreviousPage()}
           >
             {localized('Back')}
-          </div>
+          </button>
           {this._renderAcceptButton()}
         </div>
       </div>

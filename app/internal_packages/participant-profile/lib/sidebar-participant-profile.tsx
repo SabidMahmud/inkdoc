@@ -244,9 +244,7 @@ export default class SidebarParticipantProfile extends React.Component<
     try {
       await FeatureUsageStore.markUsedOrUpgrade('contact-profiles', {
         headerText: localized('All Contact Previews Used'),
-        rechargeText: `${localized(
-          `You can view contact profiles for %1$@ emails each %2$@ with Mailspring Basic.`
-        )} ${localized('Upgrade to Pro today!')}`,
+        rechargeText: localized(`You can view contact profiles for %1$@ emails each %2$@.`),
         iconUrl: 'mailspring://participant-profile/assets/ic-contact-profile-modal@2x.png',
       });
     } catch (err) {
@@ -296,7 +294,7 @@ export default class SidebarParticipantProfile extends React.Component<
       <div style={{ textAlign: 'center', marginBottom: 20 }}>
         <p>
           {localized(
-            `The contact sidebar in Mailspring Pro shows information about the people and companies you're emailing with.`
+            `The contact sidebar can show information about people and companies you're emailing.`
           )}
         </p>
         <div className="btn" onClick={!this.state.loading ? this._onClickedToTry : null}>

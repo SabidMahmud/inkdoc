@@ -1,38 +1,17 @@
-import React, { Component } from 'react';
-import { localized, Account } from 'mailspring-exports';
-import { RetinaImg } from 'mailspring-component-kit';
-import AccountProviders from './account-providers';
+import React from 'react';
+import { Account, localized } from 'mailspring-exports';
+import { LoadingSpinner } from 'mailspring-component-kit';
+import { AppBrand } from '../../../src/components/app-brand';
 
-class AccountOnboardingSuccess extends Component<{ account: Account }> {
-  // eslint-disable-line
-  static displayName = 'AccountOnboardingSuccess';
-
-  render() {
-    const { account } = this.props;
-    const providerConfig = AccountProviders.find(({ provider }) => provider === account.provider);
-
-    return (
-      <div className={`page account-setup AccountOnboardingSuccess`}>
-        <div className="logo-container">
-          <RetinaImg
-            style={{ backgroundColor: providerConfig.color, borderRadius: 44 }}
-            name={providerConfig.headerIcon}
-            mode={RetinaImg.Mode.ContentPreserve}
-            className="logo"
-          />
-        </div>
-        <div>
-          <h2>
-            {localized(
-              'Successfully connected to %@!',
-              providerConfig.displayNameShort || providerConfig.displayName
-            )}
-          </h2>
-          <h3>{localized('Adding your account to Mailspring…')}</h3>
-        </div>
+export default function AccountOnboardingSuccess({ account }: { account: Account }) {
+  return (
+    <main className="page inkdoc-account-saving" aria-busy="true">
+      <AppBrand />
+      <div role="status">
+        <LoadingSpinner size={22} />
+        <h1>{localized('Saving your mailbox')}</h1>
+        <p>{account.emailAddress}</p>
       </div>
-    );
-  }
+    </main>
+  );
 }
-
-export default AccountOnboardingSuccess;

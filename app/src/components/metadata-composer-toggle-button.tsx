@@ -110,9 +110,9 @@ export default class MetadataComposerToggleButton extends React.Component<
       try {
         await FeatureUsageStore.displayUpgradeModal(pluginId, {
           headerText: localized(`All used up!`),
-          rechargeText: `${localized(
-            `You can get open and click notifications for %1$@ emails each %2$@ with Mailspring Basic.`
-          )} ${localized('Upgrade to Pro today!')}`,
+          rechargeText: localized(
+            `You can get open and click notifications for %1$@ emails each %2$@.`
+          ),
           iconUrl: `mailspring://${pluginId}/assets/ic-modal-image@2x.png`,
         });
       } catch (err) {

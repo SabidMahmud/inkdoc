@@ -7,7 +7,6 @@ import {
   PreferencesUIStore,
   WorkspaceStore,
   ComponentRegistry,
-  IdentityStore,
   AccountStore,
 } from 'mailspring-exports';
 import { NavRailItem } from 'mailspring-component-kit';
@@ -15,13 +14,10 @@ import { NavRailItem } from 'mailspring-component-kit';
 import PreferencesRoot from './preferences-root';
 import { PreferencesSidebar } from './preferences-sidebar';
 
-// Names the Mailspring ID, or the first account while signed out of it.
+// Show which mailbox is configured without introducing a separate app account.
 function whoMenuItems(): Electron.MenuItemConstructorOptions[] {
-  const identity = IdentityStore.identity();
   const account = AccountStore.accounts()[0];
-  const lines = identity
-    ? [`${identity.firstName} ${identity.lastName}`.trim(), identity.emailAddress]
-    : [account.name, account.emailAddress];
+  const lines = [account?.name, account?.emailAddress];
   return lines.filter(Boolean).map((label) => ({ label, enabled: false }));
 }
 
@@ -72,14 +68,6 @@ export function activate() {
       tabId: 'Account',
       displayName: localized('Account'),
       componentClassFn: () => require('./tabs/preferences-account').default,
-    })
-  );
-  PreferencesUIStore.registerPreferencesTab(
-    new PreferencesUIStore.TabItem({
-      tabId: 'Subscription',
-      displayName: localized('Subscription'),
-      componentClassFn: () => require('./tabs/preferences-identity').default,
-      order: 9,
     })
   );
   PreferencesUIStore.registerPreferencesTab(

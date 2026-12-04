@@ -305,7 +305,7 @@ describe('Views agent: session store', function () {
     expect(s.transcript[0].text).toBe('Chart my receipts');
   });
 
-  it('turns a free build quota into an inline notice and the upgrade prompt', async () => {
+  it('shows a free build limit inline and in a dialog', async () => {
     transport.createSession.andReturn(
       Promise.reject(
         new AgentAPIError('Over quota', {
@@ -326,13 +326,13 @@ describe('Views agent: session store', function () {
     const s = AgentSessionStore.session(VIEW);
     expect(s.error).toBe(null);
     expect(s.limit.kind).toBe('build');
-    expect(s.limit.message).toContain('Thanks for trying out Views!');
+    expect(s.limit.message).toContain("You've reached the limit for building Views.");
     const notice = (AgentSessionStore as any).d.showUpgrade.mostRecentCall.args[0];
     expect(notice.details.feature).toBe('view-agent-build');
     expect(notice.canUpgrade).toBe(true);
   });
 
-  it('shows a Pro spend limit inline without offering an upgrade', async () => {
+  it('shows a Pro spend limit inline', async () => {
     transport.createSession.andReturn(
       Promise.reject(
         new AgentAPIError('Over', {
@@ -352,7 +352,7 @@ describe('Views agent: session store', function () {
     await start();
     const s = AgentSessionStore.session(VIEW);
     expect(s.limit.message).toBe(
-      "You've used up the AI tokens included in your Pro subscription this month. Tokens reset on November 1."
+      "You've used all your AI tokens for building Views this month. Tokens reset on November 1."
     );
     expect((AgentSessionStore as any).d.showUpgrade).not.toHaveBeenCalled();
   });

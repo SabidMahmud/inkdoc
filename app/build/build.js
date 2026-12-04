@@ -286,11 +286,8 @@ function buildPackagerOptions() {
       unpack:
         '{' +
         [
-          'mailsync',
-          'mailsync.exe',
-          'mailsync.bin',
-          // mailsync reads its time zone data from icu-tzdata/ beside its binary.
-          '**/icu-tzdata/**',
+          // Keep Mailsync on disk with its libraries and ICU time zone data.
+          '**/mailspring-sync/**',
           '*.so',
           '*.so.*',
           '*.dll',
@@ -318,6 +315,8 @@ function buildPackagerOptions() {
       // top level dirs we never want
       /^\/build.*/,
       /^\/dist.*/,
+      /^\/mailsync\.tar\.gz$/,
+      /^\/\.mailspring-sync-/,
       /^\/docs.*/,
       /^\/docs_src.*/,
       // The Swift helper's sources and build products; the binary ships as an extraResource.
@@ -401,9 +400,9 @@ function buildPackagerOptions() {
       : undefined,
     win32metadata: {
       CompanyName: 'Foundry 376, LLC',
-      FileDescription: 'Mailspring',
+      FileDescription: packageJSON.productName,
       LegalCopyright: `Copyright (C) 2014-${new Date().getFullYear()} Foundry 376, LLC. All rights reserved.`,
-      ProductName: 'Mailspring',
+      ProductName: packageJSON.productName,
     },
     // NOTE: The following plist keys can NOT be set in the extra.plist since
     // they are manually overridden by electron-packager based on this config:

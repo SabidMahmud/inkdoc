@@ -80,7 +80,6 @@ describe('AccountCertificatePage', function accountCertificatePageTests() {
     expect(tried.settings.imap_certificate_sha256).toEqual(LEAF_SHA256);
     expect(tried.settings.smtp_certificate_sha256).toEqual(LEAF_SHA256);
     expect(account.settings.imap_certificate_sha256).toBeUndefined();
-    expect(OnboardingActions.moveToPage).toHaveBeenCalledWith('account-onboarding-success');
     expect(OnboardingActions.finishAndAddAccount).toHaveBeenCalledWith(validated);
   });
 
