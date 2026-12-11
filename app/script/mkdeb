@@ -67,6 +67,6 @@ fi
 # Remove executable bit from .node files
 find "$TARGET" -type f -name "*.node" -exec chmod a-x {} \;
 
-fakeroot dpkg-deb -b "$TARGET"
+fakeroot dpkg-deb -Zgzip -z6 -b "$TARGET"
 mv "$TARGET_ROOT/inkdoc-$VERSION-$ARCH.deb" "$OUTPUT_PATH"
 rm -rf "$TARGET_ROOT"

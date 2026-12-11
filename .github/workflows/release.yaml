@@ -16,6 +16,10 @@ jobs:
     if: github.repository == 'SabidMahmud/inkdoc'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
+    env:
+      # Ubuntu 22.04's GCC cannot compile the SQLite addon against these Electron headers.
+      CC: clang-15
+      CXX: clang++-15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -30,7 +34,7 @@ jobs:
         run: |
           sudo apt-get update -o Acquire::Retries=3
           sudo apt-get install -y -o Acquire::Retries=3 \
-            build-essential python3 fakeroot rpm xvfb xauth \
+            build-essential clang-15 python3 fakeroot rpm xvfb xauth \
             libnss3 libgbm1 libgtk-3-0 libasound2 libatk-bridge2.0-0
       - uses: actions/setup-node@v7
         with:
@@ -62,7 +66,7 @@ jobs:
             -e "INKDOC_VERSION=${GITHUB_REF_NAME#inkdoc-v}" \
             -e "INKDOC_COMMIT=$(git rev-parse HEAD | cut -c1-8)" \
             -v "$rpm_file:/tmp/inkdoc.rpm:ro" fedora:44 bash -euc '
-              dnf -qy install /tmp/inkdoc.rpm xorg-x11-server-Xvfb /usr/bin/xauth
+              dnf -qy install /tmp/inkdoc.rpm xorg-x11-server-Xvfb /usr/bin/xauth util-linux
               test "$(rpm -q --qf "%{VERSION}" inkdoc)" = "$INKDOC_VERSION"
               useradd --create-home inkdoc-test
               test "$(runuser -u inkdoc-test -- xvfb-run -a inkdoc --no-sandbox --version)" = "$INKDOC_VERSION-$INKDOC_COMMIT"
