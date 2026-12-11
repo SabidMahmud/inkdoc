@@ -123,9 +123,15 @@ jobs:
             app/dist/inkdoc-*.deb
             app/dist/inkdoc-*.rpm
 
+  desktop:
+    # The reusable workflow's release attachment job is skipped on this trigger.
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-desktop.yaml
+
   publish:
-    name: Publish Linux prerelease
-    needs: linux-x64
+    name: Publish prerelease
+    needs: [linux-x64, desktop]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -138,7 +144,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          name: inkdoc-linux-x64
+          pattern: inkdoc-*
+          merge-multiple: true
           path: release
       - name: Archive the exact application and sync engine sources
         run: |
@@ -149,7 +156,7 @@ jobs:
           git -C "$sync_dir" fetch --depth=1 https://github.com/Foundry376/Mailspring-Sync.git "$sync_commit"
           git archive --prefix="inkdoc-${version}/" HEAD | gzip -n > "release/inkdoc-${version}-sources.tar.gz"
           git -C "$sync_dir" archive --prefix="Mailspring-Sync-${sync_commit}/" FETCH_HEAD | gzip -n > "release/Mailspring-Sync-${sync_commit}-sources.tar.gz"
-          (cd release && sha256sum -- *.deb *.rpm *-sources.tar.gz > SHA256SUMS)
+          (cd release && sha256sum -- *.deb *.rpm *.zip *.exe *-sources.tar.gz > SHA256SUMS)
           printf 'Application commit: %s\nMailspring Sync commit: %s\n' "$(git rev-parse HEAD)" "$sync_commit" >> "$GITHUB_STEP_SUMMARY"
       - name: Attach verified installers and publish
         env:
@@ -159,13 +166,13 @@ jobs:
           version="${RELEASE_TAG#inkdoc-v}"
           notes="$(mktemp)"
           cat > "$notes" <<'NOTES'
-          Linux x64 beta for testing with a disposable profile or test mailbox.
+          Beta for Linux x64, macOS, and Windows x64. Use a disposable profile or test mailbox.
 
           - Use the DEB on Debian-based distributions and the RPM on Fedora.
-          - Both CI installers were installed and their packaged Mailspring Sync executable was checked.
-          - This release includes the inkdoc sync error fix and separate Linux package identity.
+          - On macOS, choose the ZIP for Apple silicon (`arm64`) or Intel (`x64`), extract it, and move `inkdoc.app` to Applications. These builds use ad-hoc signatures and are not Apple-notarized. Gatekeeper may block them.
+          - On Windows x64, run the setup EXE. The installer is unsigned. SmartScreen may warn, and managed devices may block installation.
+          - CI installed both Linux packages and the Windows EXE, extracted both macOS ZIP archives, and checked the app versions and packaged sync engine on their native runners.
           - Updates are available manually from GitHub Releases.
-          - macOS and Windows installers will follow after platform validation and signing.
           - Live provider sign-in and mail delivery still need beta testing.
 
           Inkdoc is based on Mailspring and Mailspring Sync. The release includes the corresponding application and sync engine source archives. Verify downloads with `SHA256SUMS`.

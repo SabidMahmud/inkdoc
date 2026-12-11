@@ -4,10 +4,6 @@ on:
   push:
     branches: ['release/desktop/inkdoc-v*']
   workflow_call:
-    inputs:
-      tag:
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -24,11 +20,9 @@ jobs:
     steps:
       - name: Resolve release tag
         id: tag
-        env:
-          INPUT_TAG: ${{ inputs.tag }}
         shell: bash
         run: |
-          tag="${INPUT_TAG:-${GITHUB_REF_NAME#release/desktop/}}"
+          tag="${GITHUB_REF_NAME##*/}"
           [[ "$tag" =~ ^inkdoc-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           printf 'tag=%s\nversion=%s\n' "$tag" "${tag#inkdoc-v}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
@@ -213,8 +207,8 @@ jobs:
       - name: Publish desktop assets and their checksums
         shell: bash
         run: |
-          release_info="$(gh release view "$RELEASE_TAG" --json isDraft,isPrerelease,isImmutable,assets,body)"
-          jq -e '.isPrerelease and (.isDraft or (.isImmutable | not))' <<< "$release_info"
+          release_info="$(gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG")"
+          jq -e '.prerelease and (.draft | not) and (.immutable | not)' <<< "$release_info"
           cd release
           files=(
             "inkdoc-$INKDOC_VERSION-macos-arm64-unnotarized.zip"
