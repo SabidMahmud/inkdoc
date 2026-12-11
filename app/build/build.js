@@ -146,7 +146,7 @@ function resolveRealSymlinkPaths() {
 }
 
 function runCopyPlatformSpecificResources({ buildPath, platform }) {
-  fsPlus.copySync(path.join(rootDir, 'LICENSE.md'), path.join(buildPath, 'static', 'LICENSE.md'));
+  fs.copyFileSync(path.join(rootDir, 'LICENSE.md'), path.join(buildPath, 'static', 'LICENSE.md'));
   const winResourcesSource = path.resolve(appDir, 'build', 'resources', 'win');
   const winResourcesTarget = path.resolve(buildPath, '..');
   if (platform === 'win32') {
