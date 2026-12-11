@@ -8,6 +8,8 @@ inkdoc is an independent, open-source, AI-assisted email client and everyday pla
 
 ## Get started
 
+Linux x64 beta installers and their source archives are published on [GitHub Releases](https://github.com/SabidMahmud/inkdoc/releases).
+
 Open inkdoc, choose your email provider, and complete its sign-in or enter your IMAP and SMTP details. The inbox opens as soon as the first mailbox is saved. Add more mailboxes in Settings → Accounts.
 
 The app has no inkdoc account, cloud backup, or premium plan. AI is off by default in a new profile.
@@ -27,7 +29,7 @@ To try first-run setup again, start with a new profile directory.
 npm start -- --config-dir-path /path/to/a/new/inkdoc-profile
 ```
 
-Build a desktop bundle under `app/dist` with `npm run build -- --skip-installers`. Independent installers and update distribution are release work. See the developer guide for tests and packaging and the architecture notes for the upstream integrations and verification history. [Contributing](CONTRIBUTING.md) · [Architecture and verification](docs/fork-development.md) · [Design system](DESIGN.md)
+Build a desktop bundle under `app/dist` with `npm run build -- --skip-installers`. The Linux beta uses manual updates from GitHub Releases. See the developer guide for tests and packaging and the architecture notes for the upstream integrations and verification history. [Contributing](CONTRIBUTING.md) · [Architecture and verification](docs/fork-development.md) · [Design system](DESIGN.md)
 
 ## License and credits
 

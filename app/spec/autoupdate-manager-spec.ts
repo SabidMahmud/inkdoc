@@ -5,6 +5,8 @@ describe('AutoUpdateManager', function () {
     this.mailspringIdentityId = null;
     this.checkAutomatically = undefined;
     this.specMode = true;
+    this.updateHost = 'updates.inkdoc.example';
+    spyOn(AutoUpdateManager.prototype, 'setupAutoUpdater');
     this.config = {
       set: jasmine.createSpy('config.set'),
       get: (key) => {
@@ -26,10 +28,9 @@ describe('AutoUpdateManager', function () {
 
   describe('with attached commit version', () =>
     it('correctly sets the feedURL', function () {
-      const m = new AutoUpdateManager('3.222.1-abc', this.config, this.specMode);
-      spyOn(m, 'setupAutoUpdater');
+      const m = new AutoUpdateManager('3.222.1-abc', this.config, this.specMode, this.updateHost);
       expect(m.feedURL).toEqual(
-        'https://updates.getmailspring.com/check/' +
+        'https://updates.inkdoc.example/check/' +
           process.platform +
           '/' +
           process.arch +
@@ -40,10 +41,9 @@ describe('AutoUpdateManager', function () {
 
   describe('with no attached commit', () =>
     it('correctly sets the feedURL', function () {
-      const m = new AutoUpdateManager('3.222.1', this.config, this.specMode);
-      spyOn(m, 'setupAutoUpdater');
+      const m = new AutoUpdateManager('3.222.1', this.config, this.specMode, this.updateHost);
       expect(m.feedURL).toEqual(
-        'https://updates.getmailspring.com/check/' +
+        'https://updates.inkdoc.example/check/' +
           process.platform +
           '/' +
           process.arch +
@@ -55,9 +55,9 @@ describe('AutoUpdateManager', function () {
   describe('when an update identity is already set', () =>
     it('should send it and not save any changes', function () {
       this.mailspringIdentityId = 'test-mailspring-id';
-      const m = new AutoUpdateManager('3.222.1', this.config, this.specMode);
+      const m = new AutoUpdateManager('3.222.1', this.config, this.specMode, this.updateHost);
       expect(m.feedURL).toEqual(
-        'https://updates.getmailspring.com/check/' +
+        'https://updates.inkdoc.example/check/' +
           process.platform +
           '/' +
           process.arch +
@@ -68,17 +68,25 @@ describe('AutoUpdateManager', function () {
 
   describe('when an update identity is added', () =>
     it('should update the feed URL', function () {
-      const m = new AutoUpdateManager('3.222.1', this.config, this.specMode);
-      spyOn(m, 'setupAutoUpdater');
+      const m = new AutoUpdateManager('3.222.1', this.config, this.specMode, this.updateHost);
       expect(m.feedURL.includes('anonymous')).toEqual(true);
       this.mailspringIdentityId = 'test-mailspring-id';
       m.updateFeedURL();
       expect(m.feedURL.includes(this.mailspringIdentityId)).toEqual(true);
     }));
 
+  it('uses manual releases without configuring a feed', function () {
+    const m = new AutoUpdateManager('0.1.0', this.config, this.specMode, '');
+    spyOn(m, 'check');
+    m.checkAutomatically();
+    expect(m.getState()).toBe('manual');
+    expect(m.feedURL).toBeUndefined();
+    expect(m.check).not.toHaveBeenCalled();
+  });
+
   describe('checkAutomatically', function () {
     beforeEach(function () {
-      this.m = new AutoUpdateManager('3.222.1', this.config, this.specMode);
+      this.m = new AutoUpdateManager('3.222.1', this.config, this.specMode, this.updateHost);
       spyOn(this.m, 'check');
     });
 

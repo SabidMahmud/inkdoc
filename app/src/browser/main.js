@@ -37,7 +37,7 @@ const { app, session, protocol } = require('electron');
 const path = require('path');
 const { developerToolsAvailable } = require('../developer-tools');
 const { claimSingleInstance } = require('./single-instance');
-const { productName } = require('../../package.json');
+const { name: packageName, productName, windowsToastActivator } = require('../../package.json');
 
 if (typeof process.setFdLimit === 'function') {
   process.setFdLimit(1024);
@@ -93,7 +93,7 @@ const declareOptions = (argv) => {
   const optimist = require('optimist');
   const options = optimist(argv);
   options.usage(
-    `${productName}\n\nUsage: mailspring [options] [recipient] [attachment]\n\nRun ${productName}, the extensible email client\n\n\`mailspring mailto:johndoe@example.com\` to compose an e-mail to johndoe@example.com.\n\`mailspring ./attachment.txt\` to compose an e-mail with a text file attached.\n\`mailspring --dev\` to start the client in dev mode.\n\`mailspring --test\` to run unit tests.`
+    `${productName}\n\nUsage: ${packageName} [options] [recipient] [attachment]\n\nRun ${productName}, the extensible email client\n\n\`${packageName} mailto:johndoe@example.com\` to compose an e-mail to johndoe@example.com.\n\`${packageName} ./attachment.txt\` to compose an e-mail with a text file attached.\n\`${packageName} --dev\` to start the client in dev mode.\n\`${packageName} --test\` to run unit tests.`
   );
   options.alias('d', 'dev').boolean('d').describe('d', 'Run in development mode.');
   options
@@ -187,7 +187,7 @@ const parseCommandLine = (argv) => {
     if (path.resolve(arg) === resourcePath) {
       continue;
     }
-    if (arg.startsWith('mailto:') || arg.startsWith('mailspring:')) {
+    if (arg.startsWith('mailto:') || arg.startsWith('inkdoc:') || arg.startsWith('mailspring:')) {
       urlsToOpen.push(arg);
     } else if (arg[0] !== '-' && arg[0] !== '?' && /[/|\\]/.test(arg)) {
       pathsToOpen.push(arg);
@@ -271,8 +271,8 @@ const start = () => {
     // Must be set before setAppUserModelId so RegisterActivator writes it
     // into the Start Menu shortcut. Without this, action/reply notification
     // events are silently dropped (COM server is never registered).
-    app.setToastActivatorCLSID('{E6AD16B0-2830-48E7-9DB7-439152FA917B}');
-    app.setAppUserModelId('com.squirrel.mailspring.mailspring');
+    app.setToastActivatorCLSID(windowsToastActivator);
+    app.setAppUserModelId(`com.squirrel.${packageName}.${packageName}`);
   }
 
   // Also gives the Linux system tray a distinct StatusNotifierItem name.

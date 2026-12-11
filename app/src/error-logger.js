@@ -9,6 +9,7 @@ if (process.type === 'renderer') {
 }
 
 var appVersion = app.getVersion();
+const pkg = require('../package.json');
 var SentryErrorReporter = require('./error-logger-extensions/sentry-error-reporter');
 
 // A globally available ErrorLogger that can report errors to various
@@ -39,13 +40,16 @@ module.exports = ErrorLogger = (function () {
 
     this._extendNativeConsole();
 
-    this.extensions = [
-      new SentryErrorReporter({
-        inSpecMode: args.inSpecMode,
-        inDevMode: args.inDevMode,
-        resourcePath: args.resourcePath,
-      }),
-    ];
+    this.extensions = [];
+    if (pkg.sentryDsn) {
+      this.extensions.push(
+        new SentryErrorReporter({
+          inSpecMode: args.inSpecMode,
+          inDevMode: args.inDevMode,
+          resourcePath: args.resourcePath,
+        })
+      );
+    }
 
     if (this.inSpecMode) {
       return;
@@ -156,13 +160,16 @@ module.exports = ErrorLogger = (function () {
   /////////////////////////////////////////////////////////////////////
 
   ErrorLogger.prototype._startCrashReporter = function (args) {
-    if (process.type === 'renderer') {
+    if (process.type === 'renderer' || !pkg.crashReportUrl) {
       return;
     }
+    const submitURL = new URL(pkg.crashReportUrl);
+    submitURL.searchParams.set('ver', appVersion);
+    submitURL.searchParams.set('platform', process.platform);
     require('electron').crashReporter.start({
-      productName: 'Mailspring',
-      companyName: 'Mailspring',
-      submitURL: `https://id.getmailspring.com/report-crash?ver=${appVersion}&platform=${process.platform}`,
+      productName: pkg.productName,
+      companyName: pkg.productName,
+      submitURL: submitURL.toString(),
       uploadToServer: true,
       autoSubmit: true,
       extra: {

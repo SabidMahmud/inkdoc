@@ -12,7 +12,7 @@ Use Git, the Node.js 22 release in `.nvmrc`, and npm 10. If you use nvm, run `nv
 | macOS | Python 3 and Xcode Command Line Tools. The Apple silicon release helper also uses Xcode with Swift. |
 | Windows | Python 3 and Visual Studio Build Tools with the Desktop development with C++ workload. |
 
-The build workflows document the target toolchains and packaging jobs. [Linux x64](.github/workflows/build-linux.yaml) · [Linux arm64](.github/workflows/build-linux-arm64.yaml) · [macOS](.github/workflows/build-macos.yaml) · [Windows](.github/workflows/build-windows.yaml)
+The [inkdoc release workflow](.github/workflows/release.yaml) builds and verifies Linux x64 installers. The upstream workflows document the additional [Linux arm64](.github/workflows/build-linux-arm64.yaml), [macOS](.github/workflows/build-macos.yaml), and [Windows](.github/workflows/build-windows.yaml) tools and run only in the upstream repository.
 
 ## Run and test
 
@@ -41,7 +41,15 @@ On Linux, `npm test -- --ozone-platform=x11` selects X11 for the Electron test w
 npm run build -- --skip-installers
 ```
 
-The bundle is written to `app/dist`. On Linux x64 the current executable is `app/dist/mailspring-linux-x64/mailspring`. The bundle uses upstream package identifiers during development. Installer builds have additional tool and signing requirements. [Build script](app/build/build.js) · [Distribution notes](docs/fork-development.md)
+The bundle is written to `app/dist`. On Linux x64 the executable is `app/dist/inkdoc-linux-x64/inkdoc`. Run `npm run build` on Linux with `fakeroot`, `dpkg-deb`, and `rpmbuild` installed to build the DEB and RPM. On macOS, `npm run build` creates `app/dist/inkdoc.zip`. On Windows, run `node app/build/create-signed-windows-installer.js` after the desktop build to create `app/dist/InkdocSetup.exe`. The macOS and Windows packages need platform testing and signing before public distribution. [Build script](app/build/build.js) · [Distribution notes](docs/fork-development.md)
+
+## Publish a Linux beta
+
+1. Bump the desktop app version and its lockfile with `npm --prefix app version <version> --no-git-tag-version --ignore-scripts`.
+2. Commit the version and intended changes on `main` and wait for the Test workflow to pass.
+3. Tag that commit with an annotated tag named `inkdoc-v<version>` and push the tag to `origin`.
+
+The tag triggers the [release workflow](.github/workflows/release.yaml). It checks the manifest version against the tag, builds both Linux installers, verifies installation on Ubuntu and Fedora, and publishes a GitHub prerelease with SHA-256 checksums and exact source archives. Choose a new version for each published set of installers. Inkdoc opens GitHub Releases for manual updates.
 
 ## Work on the app
 

@@ -13,7 +13,7 @@ const { spawnSync } = require('child_process');
 const { createWindowsInstaller } = require('electron-winstaller');
 
 const appDir = path.join(__dirname, '..');
-const { version } = require(path.join(appDir, 'package.json'));
+const pkg = require(path.join(appDir, 'package.json'));
 
 const signToolPath = process.env.WINDOWS_SIGNTOOL_PATH;
 const signWithParams = process.env.WINDOWS_SIGN_PARAMS;
@@ -82,17 +82,17 @@ function verifySigningWorks(vendorDirectory) {
 const config = {
   usePackageJson: false,
   outputDirectory: path.join(appDir, 'dist'),
-  appDirectory: path.join(appDir, 'dist', 'mailspring-win32-x64'),
+  appDirectory: path.join(appDir, 'dist', `${pkg.name}-win32-x64`),
   loadingGif: path.join(appDir, 'build', 'resources', 'win', 'loading.gif'),
-  iconUrl: 'http://mailspring-builds.s3.amazonaws.com/assets/mailspring-square.ico',
-  description: 'Mailspring',
-  version: version,
-  title: 'Mailspring',
-  authors: 'Foundry 376, LLC',
-  setupIcon: path.join(appDir, 'build', 'resources', 'win', 'mailspring-square.ico'),
-  setupExe: 'MailspringSetup.exe',
-  exe: 'mailspring.exe',
-  name: 'Mailspring',
+  iconUrl: 'https://raw.githubusercontent.com/SabidMahmud/inkdoc/main/app/build/resources/win/inkdoc.ico',
+  description: pkg.description,
+  version: pkg.version,
+  title: pkg.productName,
+  authors: 'inkdoc contributors',
+  setupIcon: path.join(appDir, 'build', 'resources', 'win', 'inkdoc.ico'),
+  setupExe: 'InkdocSetup.exe',
+  exe: `${pkg.name}.exe`,
+  name: pkg.name,
 };
 
 if (signWithParams) {

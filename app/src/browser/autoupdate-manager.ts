@@ -1,10 +1,11 @@
 /* eslint global-require: 0*/
-import { dialog, nativeImage } from 'electron';
+import { dialog, nativeImage, shell } from 'electron';
 import { EventEmitter } from 'events';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
 import { localized } from '../intl';
+import pkg from '../utils/package';
 
 let autoUpdater = null;
 
@@ -14,6 +15,7 @@ const DownloadingState = 'downloading';
 const UpdateAvailableState = 'update-available';
 const NoUpdateAvailableState = 'no-update-available';
 const UnsupportedState = 'unsupported';
+const ManualState = 'manual';
 const ErrorState = 'error';
 const preferredChannel = 'stable';
 
@@ -23,17 +25,29 @@ export default class AutoUpdateManager extends EventEmitter {
   config: import('../config').default;
   specMode: boolean;
   preferredChannel: string;
+  private updateHost: string;
   feedURL: string;
   releaseNotes: string;
   releaseVersion: string;
 
-  constructor(version: string, config: import('../config').default, specMode: boolean) {
+  constructor(
+    version: string,
+    config: import('../config').default,
+    specMode: boolean,
+    updateHost = pkg.updateHost
+  ) {
     super();
 
     this.version = version;
     this.config = config;
     this.specMode = specMode;
     this.preferredChannel = preferredChannel;
+    this.updateHost = updateHost;
+
+    if (!this.updateHost) {
+      this.state = ManualState;
+      return;
+    }
 
     this.updateFeedURL();
     this.config.onDidChange('identity.id', this.updateFeedURL);
@@ -59,10 +73,7 @@ export default class AutoUpdateManager extends EventEmitter {
       }
     }
 
-    let host = `updates.getmailspring.com`;
-    if (this.config.get('env') === 'staging') {
-      host = `updates-staging.getmailspring.com`;
-    }
+    const host = this.updateHost;
 
     // osVersion lets the server hold back releases this OS can't run (#3074). Squirrel.Windows
     // can't take query params (Squirrel/Squirrel.Windows#132), but Update.exe is only ever
@@ -130,7 +141,7 @@ export default class AutoUpdateManager extends EventEmitter {
     if (this.config.get('core.updates.checkAutomatically') === false) {
       return;
     }
-    if ([UpdateAvailableState, UnsupportedState].includes(this.state)) {
+    if ([UpdateAvailableState, UnsupportedState, ManualState].includes(this.state)) {
       return;
     }
     this.check({ hidePopups: true });
@@ -167,6 +178,10 @@ export default class AutoUpdateManager extends EventEmitter {
   }
 
   check({ hidePopups }: { hidePopups?: boolean } = {}) {
+    if (!this.updateHost) {
+      if (!hidePopups) return shell.openExternal(`${pkg.homepage}/releases`);
+      return;
+    }
     this.updateFeedURL();
     if (!hidePopups) {
       autoUpdater.once('update-not-available', this.onUpdateNotAvailable);
@@ -176,16 +191,11 @@ export default class AutoUpdateManager extends EventEmitter {
   }
 
   install() {
-    autoUpdater.quitAndInstall();
+    autoUpdater?.quitAndInstall();
   }
 
   dialogIcon() {
-    const iconPath = path.join(
-      global.application.resourcePath,
-      'static',
-      'images',
-      'mailspring.png'
-    );
+    const iconPath = path.join(global.application.resourcePath, 'static', 'images', 'inkdoc.png');
     if (!fs.existsSync(iconPath)) return undefined;
     return nativeImage.createFromPath(iconPath);
   }
@@ -198,7 +208,11 @@ export default class AutoUpdateManager extends EventEmitter {
       icon: this.dialogIcon(),
       message: localized('No update available.'),
       title: localized('No update available.'),
-      detail: localized(`You're running the latest version of Mailspring (%@).`, this.version),
+      detail: localized(
+        `You're running the latest version of %@ (%@).`,
+        pkg.productName,
+        this.version
+      ),
     });
   };
 

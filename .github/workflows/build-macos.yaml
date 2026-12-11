@@ -5,6 +5,7 @@ on:
 
 jobs:
   build-macos:
+    if: github.repository == 'Foundry376/Mailspring'
     strategy:
       matrix:
         include:

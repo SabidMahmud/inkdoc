@@ -191,6 +191,7 @@ export default class ApplicationMenu {
 
     switch (state) {
       case 'idle':
+      case 'manual':
       case 'error':
       case 'no-update-available':
         checkForUpdateItem.visible = true;

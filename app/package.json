@@ -1,14 +1,16 @@
 {
-  "name": "mailspring",
+  "name": "inkdoc",
   "productName": "inkdoc",
-  "desktopName": "Mailspring.desktop",
-  "version": "2.0.0",
+  "desktopName": "inkdoc.desktop",
+  "version": "0.1.0",
   "repository": {
     "type": "git",
-    "url": "git://github.com/foundry376/mailspring.git"
+    "url": "git+https://github.com/SabidMahmud/inkdoc.git"
   },
   "commitHash": "COMMIT_INSERTED_DURING_PACKAGING",
-  "description": "The best email app for people and teams at work",
+  "description": "Email, calendar, and optional AI assistance for your desktop",
+  "crashReportUrl": "",
+  "sentryDsn": "",
   "license": "GPL-3.0",
   "main": "./src/browser/main.js",
   "dependencies": {
@@ -88,5 +90,9 @@
     "better-sqlite3@12.11.1": true,
     "es5-ext@0.10.64": true,
     "windows-focus-assist@1.4.0": true
-  }
+  },
+  "bundleId": "io.github.sabidmahmud.inkdoc",
+  "windowsToastActivator": "{C857C52A-1615-472C-9263-CB388AB80194}",
+  "homepage": "https://github.com/SabidMahmud/inkdoc",
+  "updateHost": ""
 }

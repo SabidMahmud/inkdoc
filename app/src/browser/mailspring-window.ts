@@ -150,12 +150,9 @@ export default class MailspringWindow extends EventEmitter {
     // taskbar's icon. See https://github.com/atom/atom/issues/4811 for more.
     if (process.platform === 'linux') {
       if (!WindowIconPath) {
-        WindowIconPath = getFirstExistingPath(
-          XDG_DATA_PATHS,
-          path.join('pixmaps', 'mailspring.png')
-        );
+        WindowIconPath = getFirstExistingPath(XDG_DATA_PATHS, path.join('pixmaps', 'inkdoc.png'));
         if (!WindowIconPath) {
-          WindowIconPath = path.resolve(this.resourcePath, 'static', 'images', 'mailspring.png');
+          WindowIconPath = path.resolve(this.resourcePath, 'static', 'images', 'inkdoc.png');
         }
       }
       browserWindowOptions.icon = WindowIconPath;

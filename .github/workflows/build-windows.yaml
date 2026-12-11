@@ -5,6 +5,7 @@ on:
 
 jobs:
   build:
+    if: github.repository == 'Foundry376/Mailspring'
     runs-on: windows-2022
 
     steps:

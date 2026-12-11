@@ -1,0 +1,129 @@
+name: inkdoc release
+
+on:
+  push:
+    tags: ['inkdoc-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: inkdoc-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux-x64:
+    if: github.repository == 'SabidMahmud/inkdoc'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check tag and source version
+        run: |
+          expected="inkdoc-v$(node -p "require('./app/package.json').version")"
+          test "$GITHUB_REF_NAME" = "$expected"
+          git merge-base --is-ancestor HEAD origin/main
+      - name: Install build and desktop dependencies
+        run: |
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y -o Acquire::Retries=3 \
+            build-essential python3 fakeroot rpm xvfb xauth \
+            libnss3 libgbm1 libgtk-3-0 libasound2 libatk-bridge2.0-0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
+      - run: npm ci
+      - name: Build Linux installers
+        run: npm run build
+      - name: Check DEB install and packaged runtime
+        run: |
+          version="${GITHUB_REF_NAME#inkdoc-v}"
+          deb="$(realpath "app/dist/inkdoc-${version}-amd64.deb")"
+          test "$(dpkg-deb -f "$deb" Package)" = inkdoc
+          test "$(dpkg-deb -f "$deb" Version)" = "$version"
+          sudo apt-get install -y "$deb"
+          commit="$(git rev-parse HEAD | cut -c1-8)"
+          test "$(xvfb-run -a inkdoc --version)" = "$version-$commit"
+          /usr/share/inkdoc/resources/app.asar.unpacked/mailspring-sync/mailsync --help > /tmp/inkdoc-mailsync.log 2>&1
+          cat /tmp/inkdoc-mailsync.log
+          grep -q 'USAGE:' /tmp/inkdoc-mailsync.log
+          if grep -q 'Could not load libtidy' /tmp/inkdoc-mailsync.log; then exit 1; fi
+      - name: Check RPM install and packaged runtime
+        run: |
+          rpm_file="$(realpath app/dist/inkdoc-*.rpm)"
+          docker run --rm \
+            -e "INKDOC_VERSION=${GITHUB_REF_NAME#inkdoc-v}" \
+            -e "INKDOC_COMMIT=$(git rev-parse HEAD | cut -c1-8)" \
+            -v "$rpm_file:/tmp/inkdoc.rpm:ro" fedora:44 bash -euc '
+              dnf -qy install /tmp/inkdoc.rpm xorg-x11-server-Xvfb /usr/bin/xauth
+              test "$(rpm -q --qf "%{VERSION}" inkdoc)" = "$INKDOC_VERSION"
+              useradd --create-home inkdoc-test
+              test "$(runuser -u inkdoc-test -- xvfb-run -a inkdoc --no-sandbox --version)" = "$INKDOC_VERSION-$INKDOC_COMMIT"
+              /usr/share/inkdoc/resources/app.asar.unpacked/mailspring-sync/mailsync --help > /tmp/mailsync.log 2>&1
+              cat /tmp/mailsync.log
+              grep -q "USAGE:" /tmp/mailsync.log
+              if grep -q "Could not load libtidy" /tmp/mailsync.log; then exit 1; fi
+            '
+      - uses: actions/upload-artifact@v7
+        with:
+          name: inkdoc-linux-x64
+          if-no-files-found: error
+          path: |
+            app/dist/inkdoc-*.deb
+            app/dist/inkdoc-*.rpm
+
+  publish:
+    name: Publish Linux prerelease
+    needs: linux-x64
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: inkdoc-linux-x64
+          path: release
+      - name: Archive the exact application and sync engine sources
+        run: |
+          version="${GITHUB_REF_NAME#inkdoc-v}"
+          sync_commit="$(git rev-parse HEAD:mailsync)"
+          sync_dir="$(mktemp -d)"
+          git -C "$sync_dir" init -q
+          git -C "$sync_dir" fetch --depth=1 https://github.com/Foundry376/Mailspring-Sync.git "$sync_commit"
+          git archive --prefix="inkdoc-${version}/" HEAD | gzip -n > "release/inkdoc-${version}-sources.tar.gz"
+          git -C "$sync_dir" archive --prefix="Mailspring-Sync-${sync_commit}/" FETCH_HEAD | gzip -n > "release/Mailspring-Sync-${sync_commit}-sources.tar.gz"
+          (cd release && sha256sum -- *.deb *.rpm *-sources.tar.gz > SHA256SUMS)
+          printf 'Application commit: %s\nMailspring Sync commit: %s\n' "$(git rev-parse HEAD)" "$sync_commit" >> "$GITHUB_STEP_SUMMARY"
+      - name: Attach verified installers and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git rev-parse HEAD
+          version="${GITHUB_REF_NAME#inkdoc-v}"
+          notes="$(mktemp)"
+          cat > "$notes" <<'NOTES'
+          Linux x64 beta for testing with a disposable profile or test mailbox.
+
+          - Use the DEB on Debian-based distributions and the RPM on Fedora.
+          - Both CI installers were installed and their packaged Mailspring Sync executable was checked.
+          - This release includes the inkdoc sync error fix and separate Linux package identity.
+          - Updates are available manually from GitHub Releases.
+          - macOS and Windows installers will follow after platform validation and signing.
+          - Live provider sign-in and mail delivery still need beta testing.
+
+          Inkdoc is based on Mailspring and Mailspring Sync. The release includes the corresponding application and sync engine source archives. Verify downloads with `SHA256SUMS`.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --verify-tag --draft --prerelease --title "inkdoc $version Beta" --notes-file "$notes"
+          gh release edit "$GITHUB_REF_NAME" --draft=false
+          gh release view "$GITHUB_REF_NAME" --json isDraft,isPrerelease,tagName,url

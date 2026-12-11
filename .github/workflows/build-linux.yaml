@@ -5,6 +5,7 @@ on:
 
 jobs:
   build:
+    if: github.repository == 'Foundry376/Mailspring'
     runs-on: ubuntu-22.04
 
     # Electron 43's V8 headers declare classes as `class [[deprecated(...)]]

@@ -16,6 +16,7 @@ import { DatabaseChangeRecord } from './stores/database-change-record';
 import DatabaseObjectRegistry from '../registries/database-object-registry';
 import { MailsyncProcess, MailsyncProcessExit } from '../mailsync-process';
 import KeyManager from '../key-manager';
+import pkg from '../utils/package';
 import * as Actions from './actions';
 import * as Utils from './models/utils';
 import { Model } from 'mailspring-exports';
@@ -288,11 +289,13 @@ export default class MailsyncBridge {
 
   sendMessageToAccount(accountId: string, json: Record<string, unknown>) {
     if (!this._clients[accountId]) {
-      const { emailAddress } = AccountStore.accountForId(accountId) || { emailAddress: undefined };
+      const emailAddress = AccountStore.accountForId(accountId)?.emailAddress;
       return AppEnv.showErrorDialog({
-        title: localized(`Mailspring is unable to sync %@`, emailAddress),
+        title: emailAddress
+          ? localized('%@ couldn’t sync %@', pkg.productName, emailAddress)
+          : localized('%@ couldn’t sync this mailbox', pkg.productName),
         message: localized(
-          `In order to perform actions on this mailbox, you need to resolve the sync issue. Visit Preferences > Accounts for more information.`
+          'Open Settings and select the mailbox under Accounts to see what needs attention.'
         ),
       });
     }

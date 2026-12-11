@@ -146,6 +146,7 @@ function resolveRealSymlinkPaths() {
 }
 
 function runCopyPlatformSpecificResources({ buildPath, platform }) {
+  fsPlus.copySync(path.join(rootDir, 'LICENSE.md'), path.join(buildPath, 'static', 'LICENSE.md'));
   const winResourcesSource = path.resolve(appDir, 'build', 'resources', 'win');
   const winResourcesTarget = path.resolve(buildPath, '..');
   if (platform === 'win32') {
@@ -267,7 +268,7 @@ function buildPackagerOptions() {
     appVersion: packageJSON.version,
     platform,
     protocols: [
-      { name: 'Mailspring Protocol', schemes: ['mailspring'] },
+      { name: 'inkdoc', schemes: [packageJSON.name] },
       { name: 'Mailto Protocol', schemes: ['mailto'] },
     ],
     dir: appDir,
@@ -275,11 +276,11 @@ function buildPackagerOptions() {
     tmpdir,
     arch,
     icon: {
-      darwin: path.resolve(appDir, 'build', 'resources', 'mac', 'mailspring.icns'),
-      win32: path.resolve(appDir, 'build', 'resources', 'win', 'mailspring-square.ico'),
+      darwin: path.resolve(appDir, 'build', 'resources', 'mac', 'inkdoc.icns'),
+      win32: path.resolve(appDir, 'build', 'resources', 'win', 'inkdoc.ico'),
       linux: undefined,
     }[platform],
-    name: { darwin: 'Mailspring', win32: 'Mailspring', linux: 'mailspring' }[platform],
+    name: packageJSON.name,
     appCopyright: `Copyright (C) 2014-${new Date().getFullYear()} Foundry 376, LLC. All rights reserved.`,
     derefSymlinks: false,
     asar: {
@@ -376,7 +377,7 @@ function buildPackagerOptions() {
             // cannot match to a profile scoped to that binary.
             // Note: electron-osx-sign passes the .app bundle path (not the
             // inner executable path) when signing the top-level app bundle.
-            const isMainExecutable = filePath.endsWith('/Mailspring.app');
+            const isMainExecutable = filePath.endsWith(`/${packageJSON.name}.app`);
             return {
               hardenedRuntime: true,
               entitlements: path.resolve(
@@ -399,7 +400,7 @@ function buildPackagerOptions() {
         }
       : undefined,
     win32metadata: {
-      CompanyName: 'Foundry 376, LLC',
+      CompanyName: 'inkdoc contributors',
       FileDescription: packageJSON.productName,
       LegalCopyright: `Copyright (C) 2014-${new Date().getFullYear()} Foundry 376, LLC. All rights reserved.`,
       ProductName: packageJSON.productName,
@@ -414,7 +415,7 @@ function buildPackagerOptions() {
         ? [path.resolve(appDir, 'build', 'resources', 'mac', 'new-mail.mp3'), fmHelperPath]
             .filter(Boolean)
         : undefined,
-    appBundleId: 'com.mailspring.mailspring',
+    appBundleId: packageJSON.bundleId,
     afterCopy: [
       runCopyPlatformSpecificResources,
       runWriteCommitHashIntoPackage,
@@ -449,14 +450,14 @@ async function runPackager() {
 }
 
 async function createMacZip() {
-  const zipPath = path.join(outputDir, 'Mailspring.zip');
+  const zipPath = path.join(outputDir, `${packageJSON.name}.zip`);
   if (fs.existsSync(zipPath)) {
     fs.unlinkSync(zipPath);
   }
-  const cwd = path.join(outputDir, `Mailspring-darwin-${arch}`);
+  const cwd = path.join(outputDir, `${packageJSON.name}-darwin-${arch}`);
   await spawn({
     cmd: 'zip',
-    args: ['-9', '-y', '-r', '-9', '-X', zipPath, 'Mailspring.app'],
+    args: ['-9', '-y', '-r', '-9', '-X', zipPath, `${packageJSON.name}.app`],
     opts: { cwd },
   });
   console.log(`>> Created ${zipPath}`);
@@ -474,7 +475,7 @@ const linuxArch = { ia32: 'i386', x64: 'amd64', arm64: 'arm64' }[process.arch];
 async function createDebInstaller() {
   if (!linuxArch) throw new Error(`Unsupported arch ${process.arch}`);
 
-  const contentsDir = path.join(outputDir, `mailspring-linux-${process.arch}`);
+  const contentsDir = path.join(outputDir, `${packageJSON.name}-linux-${process.arch}`);
   const linuxAssetsDir = path.resolve(path.join(buildDir, 'resources', 'linux'));
 
   // `du` failures (e.g. permission errors) are non-fatal — fall back to a
@@ -495,33 +496,29 @@ async function createDebInstaller() {
     description: packageJSON.description,
     productName: packageJSON.productName,
     desktopName: packageJSON.desktopName || `${packageJSON.name}.desktop`,
-    linuxShareDir: '/usr/share/mailspring',
+    linuxShareDir: `/usr/share/${packageJSON.name}`,
     arch: linuxArch,
     section: 'mail',
-    maintainer: 'Mailspring Team <support@getmailspring.com>',
+    maintainer: 'Inkdoc maintainers <SabidMahmud@users.noreply.github.com>',
     installedSize,
   };
   writeFromTemplate(path.join(linuxAssetsDir, 'debian', 'control.in'), data);
-  writeFromTemplate(path.join(linuxAssetsDir, 'Mailspring.desktop.in'), data);
-  writeFromTemplate(path.join(linuxAssetsDir, 'mailspring.metainfo.xml.in'), data);
+  writeFromTemplate(path.join(linuxAssetsDir, 'inkdoc.desktop.in'), data);
+  writeFromTemplate(path.join(linuxAssetsDir, 'inkdoc.metainfo.xml.in'), data);
 
-  const icon = path.join(appDir, 'build', 'resources', 'linux', 'icons', '512.png');
+  const icon = path.join(appDir, 'build', 'resources', 'linux', 'inkdoc-icons', '512.png');
   await spawn({
     cmd: path.join(appDir, 'script', 'mkdeb'),
     args: [packageJSON.version, linuxArch, icon, linuxAssetsDir, contentsDir, outputDir],
   });
-  console.log(`Created ${outputDir}/mailspring-${packageJSON.version}-${linuxArch}.deb`);
+  console.log(`Created ${outputDir}/${packageJSON.name}-${packageJSON.version}-${linuxArch}.deb`);
 }
 
 async function createRpmInstaller() {
   if (!linuxArch) throw new Error(`Unsupported arch ${process.arch}`);
 
-  const contentsDir = path.join(outputDir, `mailspring-linux-${process.arch}`);
+  const contentsDir = path.join(outputDir, `${packageJSON.name}-linux-${process.arch}`);
   const linuxAssetsDir = path.resolve(path.join(buildDir, 'resources', 'linux'));
-  const rpmDir = path.join(outputDir, 'rpm');
-  if (fs.existsSync(rpmDir)) {
-    fsPlus.removeSync(rpmDir);
-  }
 
   const templateData = {
     name: packageJSON.name,
@@ -529,20 +526,22 @@ async function createRpmInstaller() {
     description: packageJSON.description,
     productName: packageJSON.productName,
     desktopName: packageJSON.desktopName || `${packageJSON.name}.desktop`,
-    linuxShareDir: '/usr/local/share/mailspring',
+    linuxShareDir: `/usr/share/${packageJSON.name}`,
     linuxAssetsDir,
     contentsDir,
+    outputDir,
+    licensePath: path.join(rootDir, 'LICENSE.md'),
   };
 
   writeFromTemplate(path.join(linuxAssetsDir, 'redhat', 'mailspring.spec.in'), templateData);
-  writeFromTemplate(path.join(linuxAssetsDir, 'Mailspring.desktop.in'), templateData);
-  writeFromTemplate(path.join(linuxAssetsDir, 'mailspring.metainfo.xml.in'), templateData);
+  writeFromTemplate(path.join(linuxAssetsDir, 'inkdoc.desktop.in'), templateData);
+  writeFromTemplate(path.join(linuxAssetsDir, 'inkdoc.metainfo.xml.in'), templateData);
 
   await spawn({
     cmd: path.join(appDir, 'script', 'mkrpm'),
-    args: [outputDir, contentsDir, linuxAssetsDir],
+    args: [outputDir],
   });
-  console.log(`Created rpm package in ${rpmDir}`);
+  console.log(`Created RPM package in ${outputDir}`);
 }
 
 async function main() {

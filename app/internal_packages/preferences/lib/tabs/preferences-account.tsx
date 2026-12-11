@@ -301,7 +301,7 @@ export class PreferencesAccount extends Component<
         return this._authFailureMessage(account);
       case Account.SYNC_STATE_ERROR:
         return localized(
-          `Mailspring encountered errors syncing this account. Crash reports have been sent to the Mailspring team and we'll work to fix these errors in the next release.`
+          'inkdoc encountered errors syncing this account. Reconnect the account to try again.'
         );
       default:
         return localized(

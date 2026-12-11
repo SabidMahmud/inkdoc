@@ -10,7 +10,7 @@ import Application from './application';
 // into the overflow after each update. With a GUID on a signed executable, Windows
 // keys the choice by the GUID and the signer instead. Never change this value: users
 // would have to pin the icon again.
-const WINDOWS_TRAY_GUID = 'a66c4fa1-dd67-4732-9609-776b8a41579c';
+const WINDOWS_TRAY_GUID = '7aa684c3-eb15-4aad-a822-a8252f7f6246';
 
 function _createTray(platform: string, icon: NativeImage) {
   // An unsigned executable ties the GUID to its path, and Windows then refuses to

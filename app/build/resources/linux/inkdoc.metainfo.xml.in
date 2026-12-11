@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.sabidmahmud.inkdoc</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name><%= productName %></name>
+  <summary>Email, calendar, and optional AI assistance</summary>
+  <description>
+    <p>Organize your mail and plan around your calendar in one desktop app. Optional on-device AI can summarize conversations and extract details.</p>
+    <p>Inkdoc is based on the Mailspring and Mailspring Sync projects.</p>
+  </description>
+  <launchable type="desktop-id"><%= desktopName %></launchable>
+  <url type="homepage">https://github.com/SabidMahmud/inkdoc</url>
+  <url type="bugtracker">https://github.com/SabidMahmud/inkdoc/issues</url>
+  <url type="vcs-browser">https://github.com/SabidMahmud/inkdoc</url>
+  <content_rating type="oars-1.1"/>
+</component>

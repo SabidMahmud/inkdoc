@@ -26,6 +26,8 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { shell } = require('electron');
+const pkg = require('../../package.json');
+const appUserModelId = `com.squirrel.${pkg.name}.${pkg.name}`;
 
 // C:\Users\<USERNAME>\AppData\Local\Mailspring\app-x.x.x
 const appFolder = path.resolve(process.execPath, '..');
@@ -198,9 +200,9 @@ exports.existsSync = () => fs.existsSync(updateDotExe);
 // show "Mailspring" instead of "com.squirrel.mailspring.mailspring"
 // Registry path: HKEY_CURRENT_USER\SOFTWARE\Classes\AppUserModelId\{AUMID}
 function registerAppUserModelId(callback) {
-  const aumid = 'com.squirrel.mailspring.mailspring';
-  const displayName = 'Mailspring';
-  const iconPath = path.join(appFolder, 'resources', 'mailspring-square.ico');
+  const aumid = appUserModelId;
+  const displayName = pkg.productName;
+  const iconPath = path.join(appFolder, 'resources', 'inkdoc.ico');
 
   let regPath = 'reg.exe';
   if (process.env.SystemRoot) {
@@ -244,9 +246,9 @@ exports.registerAppUserModelId = registerAppUserModelId;
 function copyVisualElements() {
   try {
     const files = [
-      'mailspring-75px.png',
-      'mailspring-150px.png',
-      'mailspring.VisualElementsManifest.xml',
+      'inkdoc-75px.png',
+      'inkdoc-150px.png',
+      'inkdoc.VisualElementsManifest.xml',
     ];
     for (const file of files) {
       fs.copyFileSync(path.join(appFolder, 'resources', file), path.join(rootAppDataFolder, file));
@@ -297,23 +299,23 @@ exports.handleSquirrelInstall = (app) => {
     'Windows',
     'Start Menu',
     'Programs',
-    'Mailspring.lnk'
+    `${pkg.productName}.lnk`
   );
   const desktopPath = path.join(
     process.env.USERPROFILE || process.env.HOME,
     'Desktop',
-    'Mailspring.lnk'
+    `${pkg.productName}.lnk`
   );
-  const iconPath = path.join(appFolder, 'resources', 'mailspring-square.ico');
+  const iconPath = path.join(appFolder, 'resources', 'inkdoc.ico');
 
   const shortcutOptions = {
     target: updateDotExe,
-    args: '--processStart mailspring.exe',
+    args: `--processStart ${exeName}`,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     iconIndex: 0,
-    description: 'The best email app for people and teams at work',
-    appUserModelId: 'com.squirrel.mailspring.mailspring',
-    toastActivatorClsid: '{E6AD16B0-2830-48E7-9DB7-439152FA917B}',
+    description: pkg.description,
+    appUserModelId: appUserModelId,
+    toastActivatorClsid: pkg.windowsToastActivator,
   };
 
   try {
@@ -333,7 +335,7 @@ exports.handleSquirrelInstall = (app) => {
   }
 
   // Spawn reg.exe to register AUMID (detached - won't block exit)
-  const aumid = 'com.squirrel.mailspring.mailspring';
+  const aumid = appUserModelId;
   const regKey = `HKEY_CURRENT_USER\\SOFTWARE\\Classes\\AppUserModelId\\${aumid}`;
   let regPath = 'reg.exe';
   if (process.env.SystemRoot) {
@@ -347,7 +349,7 @@ exports.handleSquirrelInstall = (app) => {
     '/t',
     'REG_SZ',
     '/d',
-    'Mailspring',
+    pkg.productName,
     '/f',
   ]);
   if (fs.existsSync(iconPath)) {
@@ -393,12 +395,12 @@ exports.handleSquirrelUninstall = (app) => {
     'Windows',
     'Start Menu',
     'Programs',
-    'Mailspring.lnk'
+    `${pkg.productName}.lnk`
   );
   const desktopPath = path.join(
     process.env.USERPROFILE || process.env.HOME,
     'Desktop',
-    'Mailspring.lnk'
+    `${pkg.productName}.lnk`
   );
 
   try {
