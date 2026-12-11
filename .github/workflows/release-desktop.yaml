@@ -1,0 +1,249 @@
+name: inkdoc macOS and Windows builds
+
+on:
+  push:
+    branches: ['release/desktop/inkdoc-v*']
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    if: github.repository == 'SabidMahmud/inkdoc'
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+      commit: ${{ steps.source.outputs.commit }}
+      short_commit: ${{ steps.source.outputs.short_commit }}
+    steps:
+      - name: Resolve release tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          tag="${INPUT_TAG:-${GITHUB_REF_NAME#release/desktop/}}"
+          [[ "$tag" =~ ^inkdoc-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          printf 'tag=%s\nversion=%s\n' "$tag" "${tag#inkdoc-v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify tagged source
+        id: source
+        env:
+          INKDOC_VERSION: ${{ steps.tag.outputs.version }}
+        shell: bash
+        run: |
+          test "$(node -p "require('./app/package.json').version")" = "$INKDOC_VERSION"
+          git merge-base --is-ancestor HEAD origin/main
+          commit="$(git rev-parse HEAD)"
+          printf 'commit=%s\nshort_commit=%s\n' "$commit" "${commit:0:8}" >> "$GITHUB_OUTPUT"
+
+  macos:
+    needs: source
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-26
+            arch: arm64
+            machine: arm64
+          - os: macos-26-intel
+            arch: x64
+            machine: x86_64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      INKDOC_VERSION: ${{ needs.source.outputs.version }}
+      INKDOC_COMMIT: ${{ needs.source.outputs.short_commit }}
+      INKDOC_ARCH: ${{ matrix.arch }}
+      INKDOC_MACHINE: ${{ matrix.machine }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.source.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
+      - run: npm ci
+      - name: Build app bundle
+        run: npm run build -- --skip-installers
+      - name: Ad-hoc sign and archive the app
+        shell: bash
+        run: |
+          bundle="app/dist/inkdoc-darwin-$INKDOC_ARCH/inkdoc.app"
+          node --input-type=module - "$bundle" <<'NODE'
+          import { sign } from '@electron/osx-sign';
+
+          await sign({
+            app: process.argv[2],
+            platform: 'darwin',
+            identity: '-',
+            identityValidation: false,
+            preAutoEntitlements: false,
+            hardenedRuntime: false,
+            timestamp: 'none',
+          });
+          NODE
+          mkdir release
+          ditto -c -k --sequesterRsrc --keepParent "$bundle" \
+            "release/inkdoc-$INKDOC_VERSION-macos-$INKDOC_ARCH-unnotarized.zip"
+      - name: Verify the extracted macOS app and sync engine
+        shell: bash
+        run: |
+          staging="$(mktemp -d)"
+          ditto -x -k release/inkdoc-*.zip "$staging"
+          bundle="$staging/inkdoc.app"
+          binary="$bundle/Contents/MacOS/inkdoc"
+          test "$(lipo -archs "$binary")" = "$INKDOC_MACHINE"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$bundle/Contents/Info.plist")" = io.github.sabidmahmud.inkdoc
+          codesign --verify --deep --strict "$bundle"
+          "$binary" --version | tee "$staging/version.log"
+          grep -Fxq "$INKDOC_VERSION-$INKDOC_COMMIT" "$staging/version.log"
+          sync="$bundle/Contents/Resources/app.asar.unpacked/mailspring-sync/mailsync"
+          "$sync" --help 2>&1 | tee "$staging/sync.log"
+          grep -q 'USAGE:' "$staging/sync.log"
+          if grep -q 'Could not load libtidy' "$staging/sync.log"; then exit 1; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: inkdoc-macos-${{ matrix.arch }}
+          if-no-files-found: error
+          compression-level: 0
+          path: release/inkdoc-*.zip
+
+  windows:
+    needs: source
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      INKDOC_VERSION: ${{ needs.source.outputs.version }}
+      INKDOC_COMMIT: ${{ needs.source.outputs.short_commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.source.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
+      - run: npm ci
+      - name: Build app and setup executable
+        run: |
+          npm run build -- --skip-installers
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node app/build/create-signed-windows-installer.js
+      - name: Run setup and verify the installed app and sync engine
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path 'app/dist/InkdocSetup.exe').Path
+          $process = Start-Process -FilePath $setup -ArgumentList '--silent' -PassThru
+          if (!$process.WaitForExit(120000)) {
+            $process.Kill()
+            throw 'Inkdoc setup did not exit within two minutes'
+          }
+          if ($process.ExitCode -ne 0) { throw "Inkdoc setup exited with $($process.ExitCode)" }
+
+          $installed = Join-Path $env:LOCALAPPDATA "inkdoc/app-$env:INKDOC_VERSION"
+          $inkdoc = Join-Path $installed 'inkdoc.exe'
+          $sync = Join-Path $installed 'resources/app.asar.unpacked/mailspring-sync/mailsync.exe'
+          @'
+          const assert = require('node:assert/strict');
+          const path = require('node:path');
+          const { execFileSync } = require('node:child_process');
+          const { extractFile } = require('@electron/asar');
+
+          const [inkdoc, sync] = process.argv.slice(2);
+          const asar = path.join(path.dirname(inkdoc), 'resources', 'app.asar');
+          const pkg = JSON.parse(extractFile(asar, 'package.json'));
+          assert.equal(pkg.name, 'inkdoc');
+          assert.equal(pkg.version, process.env.INKDOC_VERSION);
+          assert.equal(pkg.commitHash, process.env.INKDOC_COMMIT);
+          execFileSync(inkdoc, ['--version'], { timeout: 30000, stdio: 'inherit' });
+          const help = execFileSync(sync, ['--help'], { timeout: 30000, encoding: 'utf8' });
+          console.log(help);
+          assert.match(help, /USAGE:/i);
+          '@ | node - $inkdoc $sync
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          New-Item -ItemType Directory 'release' | Out-Null
+          Copy-Item $setup "release/inkdoc-$env:INKDOC_VERSION-windows-x64-unsigned.exe"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: inkdoc-windows-x64
+          if-no-files-found: error
+          compression-level: 0
+          path: release/inkdoc-*.exe
+
+  attach:
+    name: Attach desktop previews to the existing prerelease
+    if: startsWith(github.ref, 'refs/heads/release/desktop/')
+    needs: [source, macos, windows]
+    runs-on: ubuntu-24.04
+    concurrency: inkdoc-release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ needs.source.outputs.tag }}
+      INKDOC_VERSION: ${{ needs.source.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: inkdoc-*
+          merge-multiple: true
+          path: release
+      - name: Publish desktop assets and their checksums
+        shell: bash
+        run: |
+          release_info="$(gh release view "$RELEASE_TAG" --json isDraft,isPrerelease,isImmutable,assets,body)"
+          jq -e '.isPrerelease and (.isDraft or (.isImmutable | not))' <<< "$release_info"
+          cd release
+          files=(
+            "inkdoc-$INKDOC_VERSION-macos-arm64-unnotarized.zip"
+            "inkdoc-$INKDOC_VERSION-macos-x64-unnotarized.zip"
+            "inkdoc-$INKDOC_VERSION-windows-x64-unsigned.exe"
+          )
+          sha256sum -- "${files[@]}" > SHA256SUMS-desktop
+          files+=(SHA256SUMS-desktop)
+          for file in "${files[@]}"; do
+            hash="$(sha256sum -- "$file" | cut -d ' ' -f 1)"
+            published="$(jq -r --arg file "$file" '.assets[] | select(.name == $file) | .digest' <<< "$release_info")"
+            if [[ -z "$published" ]]; then
+              gh release upload "$RELEASE_TAG" "$file"
+            elif [[ "$published" != "sha256:$hash" ]]; then
+              printf 'A different asset is already published as %s\n' "$file" >&2
+              exit 1
+            fi
+          done
+
+          notes="$(mktemp)"
+          jq -r '.body' <<< "$release_info" | sed '/^- macOS and Windows installers will follow /d' > "$notes"
+          if ! grep -Fxq '### macOS and Windows previews' "$notes"; then
+            cat >> "$notes" <<'NOTES'
+
+          ### macOS and Windows previews
+
+          - On macOS, choose the ZIP for Apple silicon (`arm64`) or Intel (`x64`), extract it, and move `inkdoc.app` to Applications. These builds use ad-hoc signatures and are not Apple-notarized. Gatekeeper may block them.
+          - On Windows x64, run the setup EXE. The installer is unsigned. SmartScreen may warn, and managed devices may block installation.
+          - Verify these downloads with `SHA256SUMS-desktop`. The original `SHA256SUMS` covers Linux installers and source archives.
+          NOTES
+          fi
+          gh release edit "$RELEASE_TAG" --notes-file "$notes"
