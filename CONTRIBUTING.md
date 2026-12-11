@@ -2,6 +2,8 @@
 
 inkdoc combines an email workspace, calendar, and optional AI tools in an Electron desktop app. The application and Mailsync engine are based on Mailspring. The architecture notes map the renderer, built-in packages, and native sync process. [Architecture](docs/fork-development.md) · [Mailspring upstream](https://github.com/Foundry376/Mailspring)
 
+The steps below set up a development checkout. For a published build, follow the platform installation steps. [Install the beta](README.md#install-the-beta)
+
 ## Installing prerequisites
 
 Use Git, the Node.js 22 release in `.nvmrc`, and npm 10. If you use nvm, run `nvm install` and `nvm use` from the checkout. npm 12 blocks this checkout's pinned Git dependencies by default. [Pinned Node version](.nvmrc)
