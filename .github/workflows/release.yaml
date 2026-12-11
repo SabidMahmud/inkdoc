@@ -3,12 +3,17 @@ name: inkdoc release
 on:
   push:
     tags: ['inkdoc-v*']
+    branches: ['release/inkdoc-v*']
 
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
-  group: inkdoc-release-${{ github.ref }}
+  group: inkdoc-release
   cancel-in-progress: false
 
 jobs:
@@ -16,20 +21,33 @@ jobs:
     if: github.repository == 'SabidMahmud/inkdoc'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
     env:
       # Ubuntu 22.04's GCC cannot compile the SQLite addon against these Electron headers.
       CC: clang-15
       CXX: clang++-15
     steps:
+      - name: Resolve release tag
+        id: release
+        run: |
+          tag="${GITHUB_REF_NAME#release/}"
+          if [[ ! "$tag" =~ ^inkdoc-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            printf 'Invalid inkdoc release tag: %s\n' "$tag" >&2
+            exit 1
+          fi
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+          printf 'INKDOC_VERSION=%s\n' "${tag#inkdoc-v}" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
         with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
           persist-credentials: false
           fetch-depth: 0
       - name: Check tag and source version
         run: |
-          expected="inkdoc-v$(node -p "require('./app/package.json').version")"
-          test "$GITHUB_REF_NAME" = "$expected"
+          test "$(node -p "require('./app/package.json').version")" = "$INKDOC_VERSION"
           git merge-base --is-ancestor HEAD origin/main
+          printf 'INKDOC_COMMIT=%s\n' "$(git rev-parse HEAD | cut -c1-8)" >> "$GITHUB_ENV"
       - name: Install build and desktop dependencies
         run: |
           sudo apt-get update -o Acquire::Retries=3
@@ -46,34 +64,56 @@ jobs:
       - run: npm ci
       - name: Build Linux installers
         run: npm run build
+      - name: Prepare installed runtime check
+        run: |
+          cat > "$RUNNER_TEMP/check-inkdoc-install" <<'CHECK'
+          #!/usr/bin/env bash
+          set -eu
+          log="$(mktemp)"
+          trap 'rm -f "$log"' EXIT
+
+          # This check runs in disposable Docker containers without a Chromium sandbox.
+          if ! xvfb-run -a inkdoc --no-sandbox --version > "$log" 2>&1; then
+            cat "$log" >&2
+            exit 1
+          fi
+          cat "$log"
+          expected="$INKDOC_VERSION-$INKDOC_COMMIT"
+          if ! grep -Fxq "$expected" "$log"; then
+            printf 'Installed application did not report %s\n' "$expected" >&2
+            exit 1
+          fi
+
+          if ! /usr/share/inkdoc/resources/app.asar.unpacked/mailspring-sync/mailsync --help > "$log" 2>&1; then
+            cat "$log" >&2
+            exit 1
+          fi
+          cat "$log"
+          grep -q 'USAGE:' "$log"
+          if grep -q 'Could not load libtidy' "$log"; then exit 1; fi
+          CHECK
       - name: Check DEB install and packaged runtime
         run: |
-          version="${GITHUB_REF_NAME#inkdoc-v}"
-          deb="$(realpath "app/dist/inkdoc-${version}-amd64.deb")"
+          deb="$(realpath "app/dist/inkdoc-${INKDOC_VERSION}-amd64.deb")"
           test "$(dpkg-deb -f "$deb" Package)" = inkdoc
-          test "$(dpkg-deb -f "$deb" Version)" = "$version"
-          sudo apt-get install -y "$deb"
-          commit="$(git rev-parse HEAD | cut -c1-8)"
-          test "$(xvfb-run -a inkdoc --version)" = "$version-$commit"
-          /usr/share/inkdoc/resources/app.asar.unpacked/mailspring-sync/mailsync --help > /tmp/inkdoc-mailsync.log 2>&1
-          cat /tmp/inkdoc-mailsync.log
-          grep -q 'USAGE:' /tmp/inkdoc-mailsync.log
-          if grep -q 'Could not load libtidy' /tmp/inkdoc-mailsync.log; then exit 1; fi
+          test "$(dpkg-deb -f "$deb" Version)" = "$INKDOC_VERSION"
+          docker run --rm -e INKDOC_VERSION -e INKDOC_COMMIT -e DEBIAN_FRONTEND=noninteractive \
+            -v "$deb:/tmp/inkdoc.deb:ro" \
+            -v "$RUNNER_TEMP/check-inkdoc-install:/tmp/check-inkdoc-install:ro" ubuntu:22.04 bash -euc '
+              apt-get update -o Acquire::Retries=3
+              apt-get install -y --no-install-recommends -o Acquire::Retries=3 /tmp/inkdoc.deb xvfb xauth
+              bash /tmp/check-inkdoc-install
+            '
       - name: Check RPM install and packaged runtime
         run: |
           rpm_file="$(realpath app/dist/inkdoc-*.rpm)"
-          docker run --rm \
-            -e "INKDOC_VERSION=${GITHUB_REF_NAME#inkdoc-v}" \
-            -e "INKDOC_COMMIT=$(git rev-parse HEAD | cut -c1-8)" \
-            -v "$rpm_file:/tmp/inkdoc.rpm:ro" fedora:44 bash -euc '
+          docker run --rm -e INKDOC_VERSION -e INKDOC_COMMIT \
+            -v "$rpm_file:/tmp/inkdoc.rpm:ro" \
+            -v "$RUNNER_TEMP/check-inkdoc-install:/tmp/check-inkdoc-install:ro" fedora:44 bash -euc '
               dnf -qy install /tmp/inkdoc.rpm xorg-x11-server-Xvfb /usr/bin/xauth util-linux
               test "$(rpm -q --qf "%{VERSION}" inkdoc)" = "$INKDOC_VERSION"
               useradd --create-home inkdoc-test
-              test "$(runuser -u inkdoc-test -- xvfb-run -a inkdoc --no-sandbox --version)" = "$INKDOC_VERSION-$INKDOC_COMMIT"
-              /usr/share/inkdoc/resources/app.asar.unpacked/mailspring-sync/mailsync --help > /tmp/mailsync.log 2>&1
-              cat /tmp/mailsync.log
-              grep -q "USAGE:" /tmp/mailsync.log
-              if grep -q "Could not load libtidy" /tmp/mailsync.log; then exit 1; fi
+              runuser -u inkdoc-test -- bash /tmp/check-inkdoc-install
             '
       - uses: actions/upload-artifact@v7
         with:
@@ -89,9 +129,12 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      RELEASE_TAG: ${{ needs.linux-x64.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: refs/tags/${{ needs.linux-x64.outputs.tag }}
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
@@ -99,7 +142,7 @@ jobs:
           path: release
       - name: Archive the exact application and sync engine sources
         run: |
-          version="${GITHUB_REF_NAME#inkdoc-v}"
+          version="${RELEASE_TAG#inkdoc-v}"
           sync_commit="$(git rev-parse HEAD:mailsync)"
           sync_dir="$(mktemp -d)"
           git -C "$sync_dir" init -q
@@ -113,7 +156,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git rev-parse HEAD
-          version="${GITHUB_REF_NAME#inkdoc-v}"
+          version="${RELEASE_TAG#inkdoc-v}"
           notes="$(mktemp)"
           cat > "$notes" <<'NOTES'
           Linux x64 beta for testing with a disposable profile or test mailbox.
@@ -127,7 +170,15 @@ jobs:
 
           Inkdoc is based on Mailspring and Mailspring Sync. The release includes the corresponding application and sync engine source archives. Verify downloads with `SHA256SUMS`.
           NOTES
-          gh release create "$GITHUB_REF_NAME" release/* \
-            --verify-tag --draft --prerelease --title "inkdoc $version Beta" --notes-file "$notes"
-          gh release edit "$GITHUB_REF_NAME" --draft=false
-          gh release view "$GITHUB_REF_NAME" --json isDraft,isPrerelease,tagName,url
+          if draft="$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)"; then
+            if [[ "$draft" != true ]]; then
+              printf 'Release already published: %s\n' "$RELEASE_TAG" >&2
+              exit 1
+            fi
+            gh release upload "$RELEASE_TAG" release/* --clobber
+          else
+            gh release create "$RELEASE_TAG" release/* \
+              --verify-tag --draft --prerelease --title "inkdoc $version Beta" --notes-file "$notes"
+          fi
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease
+          gh release view "$RELEASE_TAG" --json isDraft,isPrerelease,tagName,url

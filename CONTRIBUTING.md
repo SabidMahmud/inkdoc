@@ -51,6 +51,8 @@ The bundle is written to `app/dist`. On Linux x64 the executable is `app/dist/in
 
 The tag triggers the [release workflow](.github/workflows/release.yaml). It checks the manifest version against the tag, builds both Linux installers, verifies installation on Ubuntu and Fedora, and publishes a GitHub prerelease with SHA-256 checksums and exact source archives. Choose a new version for each published set of installers. Inkdoc opens GitHub Releases for manual updates.
 
+If an unpublished release needs a workflow fix, commit the fix to `main` and push that commit to `release/inkdoc-v<version>`. The workflow uses that branch's release instructions and builds the source at the existing version tag.
+
 ## Work on the app
 
 - Keep mailbox logic in the existing stores, actions, and sync tasks. Use the built-in package registration points for UI changes. [Package architecture](PLUGIN_SYSTEM_ARCHITECTURE.md)
